@@ -1,12 +1,12 @@
 // Everything you do on the page, kept in this browser as one record for each fact, with the time it last changed.
 // A removed fact stays as null, so two copies (another tab, a backup, later another device) merge without bringing it back.
-//   p|ID|vote 1 or -1    p|ID|saved 1    p|ID|hidden 1    p|ID|note text    p|ID|in|FOLDER 1
+//   p|ID|vote 1 or -1    p|ID|saved 1    p|ID|read 1    p|ID|hidden 1    p|ID|note text    p|ID|in|FOLDER 1
 //   folder|SLUG name     name|SLUG name  boost|SLUG phrase                  mute|SLUG phrase
 //   name|SLUG~PROFILE "name~institution", a person matched to INSPIRE         pass|PROFILE 1, not to be suggested again
 'use strict';
 (() => {
 const KEY = 'paper-list', OLD = 'paper-list-names';
-const okKey = /^(?:p\|[\w.\-\/]{4,40}\|(?:vote|saved|hidden|note|in\|[^|]{1,90})|(?:folder|name|boost|mute|pass)\|[^|]{1,90})$/;
+const okKey = /^(?:p\|[\w.\-\/]{4,40}\|(?:vote|saved|read|hidden|note|in\|[^|]{1,90})|(?:folder|name|boost|mute|pass)\|[^|]{1,90})$/;
 const okVal = v => v === null || v === 1 || v === -1 || (typeof v === 'string' && v.length <= 5000);
 const text = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const S = { f: {}, p: {} };

@@ -1,6 +1,6 @@
 # Duncan's paper list
 
-A page that ranks new hep-ph and hep-th papers by how close they are to your own and to the ones you like. It keeps saved papers in folders, on a map and as BibTeX, lets you review new papers one at a time, shows papers by names you follow, has a Trends tab on what is rising and fading, lists the papers that cite yours, and finds more papers like any other one.
+A page that ranks new hep-ph and hep-th papers by how close they are to your own and to the ones you like. It keeps saved papers in folders, split into not read and read, on a map and as BibTeX, lets you review new papers one at a time, shows papers by names you follow, has a Trends tab on what is rising and fading, lists the papers that cite yours, and finds more papers like any other one.
 It runs by itself on GitHub. No Claude or other AI service is involved.
 
 ## Set it up

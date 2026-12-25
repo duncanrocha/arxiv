@@ -42,6 +42,11 @@ nav a[aria-current],#t7[aria-current]{color:var(--ink);font-weight:600}
 .row a{display:flex;gap:14px;padding:13px 16px;color:var(--ink);text-decoration:none}
 .row a:hover{background:color-mix(in srgb,var(--fill) 60%,transparent)}.row a[aria-current]{background:var(--fill)}
 .row a:focus-visible{outline-offset:-3px}
+.row:has(>.tick){display:flex}.row:has(>.tick) a{flex:1}.tick{flex:none;width:52px;background:none;border-radius:0;padding:0;display:grid;place-items:center}
+.tick svg,.readit svg{fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.tick path{opacity:0}.tick:hover path{opacity:.6}
+button.tick[aria-pressed=true],button.tick[aria-pressed=true]:hover{background:none}.tick[aria-pressed=true] circle{fill:var(--dark);stroke:var(--dark)}.tick[aria-pressed=true] path{opacity:1;stroke:var(--ondark)}.tick:focus-visible{outline-offset:-3px}
+.readit{display:flex;align-items:center;gap:8px;width:max-content;margin-top:14px;font-size:15px}.readit[aria-pressed=true] svg{stroke:currentColor}
+.part>summary{padding:0 16px;font-size:15px;color:var(--soft)}.part+.part{margin-top:14px}.part .lead{padding-bottom:12px}
 .tile{flex:none;width:52px;height:52px;border-radius:13px;background:var(--c);color:var(--on);display:grid;place-items:center;font-size:18.5px;font-weight:700;font-variant-numeric:tabular-nums}
 .txt{flex:1;display:block}.txt>span{display:block}
 .ti{font-size:16px;line-height:1.32;font-weight:600;overflow-wrap:break-word}

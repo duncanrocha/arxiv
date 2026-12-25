@@ -82,11 +82,11 @@ function row(p, o = {}) {
   if (o.n) h.append(el('b', '', o.n + '. ')); h.append(p.title);
   const cut = p.authors.length > 4 ? known3(p) : p.authors; cut.forEach((x, i) => { if (i) au.append(', '); au.append(hot(p, x) ? el('mark', '', x) : x); });
   const rest = p.authors.length - cut.length + (p.more || 0); if (rest) au.append(` and ${rest} more`);
-  const tags = [r?.p.r?.to && here !== 'citing' && 'Cites you', p.seen && p.seen === D.updated.slice(0, 10) && 'New today', m.vote === 1 && 'Liked', m.vote === -1 && 'Disliked', m.saved && here !== 'saved' && 'Saved', m.note && 'Has a note', o.note].filter(Boolean);
+  const tags = [r?.p.r?.to && here !== 'citing' && 'Cites you', p.seen && p.seen === D.updated.slice(0, 10) && 'New today', m.vote === 1 && 'Liked', m.vote === -1 && 'Disliked', m.saved && (here !== 'saved' ? (m.read ? 'Saved and read' : 'Saved') : m.read && !o.part && 'Read'), m.note && 'Has a note', o.note].filter(Boolean);
   d.append(h, au); if (tags.length) d.append(el('span', 'tags', tags.join(', ')));
   a.append(tile, d, el('span', 'sr', `${t.name}${r ? ', score ' + Math.round(r.order * 100) : ''}`)); a.href = '#' + spot() + '/' + p.id;
   a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); open(p.id, true, o.nest); });
-  li.append(a); math(h); if (p.id === opened) a.setAttribute('aria-current', 'true'); return li;
+  li.append(a); if (m.saved && here === 'saved') { const b = readBtn(p, m, true); li.append(b); } math(h); if (p.id === opened) a.setAttribute('aria-current', 'true'); return li;
 }
 const list = (ps, f = () => ({})) => { const u = el('ul', 'rows'); ps.forEach((p, i) => u.append(row(p, f(p, i)))); return u; };
 
@@ -112,7 +112,7 @@ function sheet(p, o = {}) {
   const r = at.get(p.id), m = mark(p.id), t = topicOf(p), h = tint(el('header', 'head'), t), top = el('p', 'kind'), ti = el(o.h || 'h2'), out = [];
   top.append(el('span', '', t.name)); if (r) top.append(el('span', '', `Score ${Math.round(r.order * 100)}`)); ti.append(link(p.id, p.title));
   const meta = el('p', '', [p.cat, p.id, p.date && 'submitted ' + day(p.date), p.seen && p.seen === D.updated.slice(0, 10) && 'new today'].filter(Boolean).join(', ')); h.append(top, ti, meta);
-  const go = el('p', 'go'), a = link(p.id, 'Open on arXiv'), pdf = el('a', '', 'PDF'); go.append(a); if (okId(p.id)) { pdf.href = 'https://arxiv.org/pdf/' + p.id; go.append(pdf); } h.append(go); out.push(h);
+  const go = el('p', 'go'), a = link(p.id, 'Open on arXiv'), pdf = el('a', '', 'PDF'); go.append(a); if (okId(p.id)) { pdf.href = 'https://arxiv.org/pdf/' + p.id; go.append(pdf); } h.append(go); out.push(h); if (m.saved && o.act !== false) out.push(readBtn(p, m));
   const abs = el('p', 'abs', p.abstract || ''); out.push(abs); if (!p.abstract) { abs.textContent = 'Getting the abstract.'; abstract(p).then(t => { abs.textContent = t || 'The abstract couldn’t be loaded here. It’s on arXiv.'; math(abs); }); }
   if (r && (r.tier || r.muted.length)) { const w = why(r); w.className = 'why'; out.push(w); }
   else if (!r) out.push(el('p', 'soft', within(p, D.days) ? 'It isn’t on the list, because it’s outside the archives you read.' : `Older than ${D.days} days, so it’s no longer ranked.`));
@@ -127,8 +127,19 @@ function vote(p, v) {
   // A disliked paper also leaves the list. It stays in the Hidden tab.
   return change({ [K(p, 'vote')]: on ? null : -1, [K(p, 'hidden')]: on ? null : 1 }, on ? 'Dislike removed.' : 'Disliked and moved to Hidden.', [p]);
 }
-const shelve = (p, on) => change({ [K(p, 'saved')]: on ? 1 : null }, on ? 'Saved.' : 'Removed from Saved.', [p]);
+const shelve = (p, on) => change({ [K(p, 'saved')]: on ? 1 : null, ...(on ? {} : { [K(p, 'read')]: null }) }, on ? 'Saved.' : 'Removed from Saved.', [p]);
 const hide = (p, on) => change({ [K(p, 'hidden')]: on ? 1 : null, ...(!on && mark(p.id).vote === -1 ? { [K(p, 'vote')]: null } : {}) }, on ? 'Moved to Hidden.' : mark(p.id).vote === -1 ? 'Brought back, and the dislike removed.' : 'Brought back.', [p]);
+let shifted = null, slot = -1;                // the paper last moved between Not read and Read, and where it stood
+const setRead = (p, on) => { shifted = p.id; change({ [K(p, 'read')]: on ? 1 : null }, on ? 'Moved to Read.' : 'Moved to Not read.'); };
+function readBtn(p, m, inRow) {
+  const b = btn('', () => {
+    if (!inRow) return setRead(p, !m.read);
+    const l = [...b.closest('ul').querySelectorAll('.tick')], i = l.indexOf(b), n = (l[i + 1] || l[i - 1])?.dataset.key; setRead(p, !m.read); ([...$('saved').querySelectorAll('.tick')].find(x => x.dataset.key === (view === 'list' ? n : b.dataset.key)))?.focus({ preventScroll: true });
+  }, inRow ? 'tick' : 'readit');
+  const s = svg('svg', { viewBox: '0 0 24 24', width: 24, height: 24, 'aria-hidden': 'true' }); s.append(svg('circle', { cx: 12, cy: 12, r: 9 }), svg('path', { d: 'M8 12.3l2.7 2.7L16 9.6' })); b.append(s);
+  b.dataset.key = p.id + '|read'; press(b, m.read); if (inRow) { b.title = m.read ? 'Read. Press to mark as not read' : 'Mark as read'; b.setAttribute('aria-label', 'Read: ' + p.title); } else b.append(m.read ? 'Read' : 'Mark as read', el('kbd', '', 'R'));
+  return b;
+}
 function actions(p, m) {
   const a = el('div', 'acts'), put = (key, text, on, f, k) => { const b = btn(text, f); b.dataset.key = p.id + '|' + key; press(b, on); b.append(el('kbd', '', k)); b.setAttribute('aria-label', `${text}: ${p.title}`); a.append(b); };
   put('hide', m.hidden ? 'Bring back' : 'Hide', false, () => hide(p, !m.hidden), 'X'); a.lastChild.removeAttribute('aria-pressed');
@@ -199,6 +210,7 @@ $('go').onclick = () => { now = null; location.hash = '#one-by-one'; };
 // ---------- Saved ----------
 const saved = () => [...M.values()].filter(m => m.saved && known(m.id)).sort((a, b) => b.t.saved - a.t.saved || (a.id < b.id ? 1 : -1));
 const picked = () => { const f = $('folder').value; return saved().filter(m => !f || (f === '-' ? !m.folders.length : m.folders.includes(f.slice(1)))); };
+const folded = new Set();                     // the parts of Saved you've closed
 function drawSaved() {
   const all = saved(), sel = $('folder'), was = sel.value, fs = Store.group('folder');
   sel.replaceChildren(new Option(`All saved (${all.length})`, ''), ...fs.map(f => new Option(`${f.name} (${all.filter(m => m.folders.includes(f.slug)).length})`, '/' + f.slug)), new Option(`Not in a folder (${all.filter(m => !m.folders.length).length})`, '-'));
@@ -209,7 +221,12 @@ function drawSaved() {
   if (view === 'map') return drawMap(all);
   if (!all.length) return $('saved').replaceChildren(box('Press Save on any paper and it’s kept here, even after it drops off the list.'));
   if (view === 'groups') return drawGroups(all);
-  $('saved').replaceChildren(...(ps.length ? [list(ps.map(m => known(m.id)))] : [box('Nothing in this folder yet. Press its name on any saved paper to add it.')]));
+  if (!ps.length) return $('saved').replaceChildren(box('Nothing in this folder yet. Press its name on any saved paper to add it.'));
+  const part = (key, title, l, none) => {
+    const d = el('details', 'part'); d.open = !folded.has(key); d.append(el('summary', '', `${title} (${l.length})`), l.length ? list(l.map(m => known(m.id)), () => ({ part: true })) : el('p', 'soft lead', none));
+    d.addEventListener('toggle', () => { if (d.open === !folded.has(key)) return; d.open ? folded.delete(key) : folded.add(key); if (!asked) settle(); else drawPane(); }); return d;
+  };
+  $('saved').replaceChildren(part('new', 'Not read', ps.filter(m => !m.read), 'You’ve read everything here.'), part('read', 'Read', ps.filter(m => m.read).sort((a, b) => b.t.read - a.t.read), 'Press the check beside a paper once you’ve read it.'));
 }
 for (const v of ['list', 'groups', 'map']) $('s-' + v).onclick = () => { view = v; history.pushState(null, '', v === 'list' ? '#saved' : '#' + v); dirty.add('saved'); route(); };
 $('folder').onchange = () => { drawSaved(); refilter(); };
@@ -611,20 +628,20 @@ function drawPane(fresh) {
   const over = !!p && !split(); document.body.classList.toggle('over', over); $('shut').hidden = !over && !history.state?.over; pane.hidden = !p && !split(); $('col').inert = $('top').inert = over;
   document.querySelectorAll('.row a[aria-current]').forEach(a => a.removeAttribute('aria-current')); if (!p) { $('sheet').replaceChildren(); $('do').replaceChildren(); $('pos').textContent = ''; $('prev').disabled = $('next').disabled = true; return; }
   document.querySelectorAll(`.row[data-id="${p.id}"] a`).forEach(a => a.setAttribute('aria-current', 'true'));
-  const l = ids(), i = l.indexOf(p.id); $('pos').textContent = i < 0 ? '' : `${i + 1} of ${l.length}`; $('prev').disabled = i < 1; $('next').disabled = i < 0 || i === l.length - 1;
+  const l = ids(), i = l.indexOf(p.id); $('pos').textContent = i < 0 ? '' : `${i + 1} of ${l.length}`; const j = i < 0 && p.id === shifted ? slot : -1; $('prev').disabled = i < 1 && j < 1; $('next').disabled = i < 0 ? j < 0 || j >= l.length : i === l.length - 1;
   $('sheet').replaceChildren(...sheet(p)); $('do').replaceChildren(actions(p, mark(p.id))); $('sheet').scrollTop = same1 ? top : 0;
   if (f) { const k = f.slice(f.indexOf('|')); [...pane.querySelectorAll('[data-key]')].find(b => b.dataset.key === p.id + k)?.focus({ preventScroll: true }); }
   if (fresh && split()) { const x = $(V[here][0]).querySelector('.row a[aria-current]'); x?.scrollIntoView({ block: 'nearest' }); }
 }
 const repaint = () => { if (here === 'one-by-one') { const k = document.activeElement?.dataset?.key; drawOne(); refocus(k); } else drawPane(); };
 const refocus = k => { if (k) [...$('one').querySelectorAll('[data-key]')].find(b => b.dataset.key === k)?.focus({ preventScroll: true }); };
-const step = d => { const l = ids(), i = l.indexOf(opened); if (i >= 0 && l[i + d]) open(l[i + d]); };
+const step = d => { const l = ids(), i = l.indexOf(opened), n = i >= 0 ? l[i + d] : opened === shifted && slot >= 0 ? l[d > 0 ? slot : slot - 1] : null; if (n) open(n); };
 $('shut').onclick = shut; $('prev').onclick = () => step(-1); $('next').onclick = () => step(1); $('shade').onclick = shut;
 wide.addEventListener('change', () => settle());
 addEventListener('keydown', e => {
   if (!opened || here === 'one-by-one' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-  const k = e.key.toLowerCase(), w = { x: 'hide', l: 'like', s: 'save', d: 'dislike' }[k];
-  if (k === 'escape' && document.body.classList.contains('over')) shut(); else if (w) $('do').querySelector(`[data-key$="|${w}"]`)?.click(); else if (k === 'j') step(1); else if (k === 'k') step(-1); else return; e.preventDefault();
+  const k = e.key.toLowerCase(), w = { x: 'hide', l: 'like', s: 'save', d: 'dislike', r: 'read' }[k];
+  if (k === 'escape' && document.body.classList.contains('over')) shut(); else if (w) $('pane').querySelector(`[data-key$="|${w}"]`)?.click(); else if (k === 'j') step(1); else if (k === 'k') step(-1); else return; e.preventDefault();
 });
 
 // Redraws after a change. The list stays where it was, and when the open paper leaves it the next one opens.
@@ -636,9 +653,10 @@ function draw(remote) {
   const was = ids(), i = was.indexOf(opened), box0 = scroller(), sec = $(V[here][0]), edge = wide.matches ? box0.getBoundingClientRect().top : 0, key = document.activeElement?.closest?.('#one') && document.activeElement.dataset.key;
   const line = [...sec.querySelectorAll('.row')].find(c => c.getBoundingClientRect().bottom > edge + 60), at0 = line && was.indexOf(line.dataset.id), top = line?.getBoundingClientRect().top;
   refresh(); for (const k in V) dirty.add(k); if (!D) return; tabs(); dirty.delete(here); V[here][2]();
-  const got = ids(), has = new Set(got); if (i >= 0 && !has.has(opened) && !remote) { const n = was.slice(i).find(x => has.has(x)) || was.slice(0, i).reverse().find(x => has.has(x)); if (n) { opened = n; if (asked) history.replaceState(history.state, '', '#' + spot() + '/' + n); } else { opened = null; if (asked && !split()) { shut(); asked = false; } } }
+  const got = ids(), has = new Set(got); if (i >= 0 && !has.has(opened) && opened === shifted && here === 'saved' && mark(opened).saved) { slot = i; asked = true; }
+  else if (i >= 0 && !has.has(opened) && !remote) { const n = was.slice(i).find(x => has.has(x)) || was.slice(0, i).reverse().find(x => has.has(x)); if (n) { opened = n; if (asked) history.replaceState(history.state, '', '#' + spot() + '/' + n); } else { opened = null; if (asked && !split()) { shut(); asked = false; } } }
   settle(); refocus(key);
-  const keep = line && was.slice(at0).find(x => has.has(x)), c = keep && [...sec.querySelectorAll('.row')].find(x => x.dataset.id === keep); if (c) box0.scrollBy(0, c.getBoundingClientRect().top - top);
+  const keep = line && was.slice(at0).find(x => has.has(x) && x !== shifted), c = keep && [...sec.querySelectorAll('.row')].find(x => x.dataset.id === keep); if (c) box0.scrollBy(0, c.getBoundingClientRect().top - top);
 }
 const tabs = () => { const n = (i, k) => { const at = $(i).querySelector('.lab'); let s = at.querySelector('.num'); if (!s) at.append(s = el('span', 'num')); s.textContent = k ? ` ${k}` : ''; }; n('t2', saved().length); n('t3', names.length); n('t4', [...M.values()].filter(m => m.hidden).length); };
 Store.onChange(draw);
