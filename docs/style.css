@@ -126,7 +126,7 @@ nav{display:flex;gap:2px}nav a,#t7{padding:0 14px;font-size:15.5px}nav a svg,#t7
 #topics{padding-inline:24px;flex-wrap:wrap}#topics button{min-height:38px;font-size:14px;padding:4px 13px}
 main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}.split main{grid-template-columns:minmax(380px,5fr) minmax(0,8fr)}
 #col{overflow-y:auto;scrollbar-gutter:stable}.split #col{border-inline-end:1px solid var(--line)}body:not(.split) #v2{max-width:1080px;margin:auto}
-.row a{padding-inline:16px 14px}#do{padding-inline:20px}.acts{max-width:640px}#where{padding:10px 14px 6px}.split #shut{display:none}#where #pos{padding-inline-start:6px}
+.row a{padding-inline:16px 14px}#do{padding-inline:20px}.acts{max-width:640px}#where{padding:10px 14px 6px}#where #pos{padding-inline-start:6px}
 #sheet>*,#one>*{margin-inline:26px}#sheet .head,#one .head{margin-inline:20px;padding:20px 24px 22px}
 #toast{bottom:22px}
 .over #pane{inset:0 0 0 auto;width:min(720px,92vw);box-shadow:-8px 0 40px #0004}.over #shade{position:fixed;z-index:3;inset:0;background:#15151c66}
@@ -143,3 +143,8 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .most{display:flex;flex-wrap:wrap;gap:7px;padding:8px 16px}.most li{background:var(--fill);border-radius:20px;padding:6px 14px;font-size:15px}.how{margin:22px 16px 0}.how p{max-width:75ch}
 @media(max-width:600px){.move .bars{width:74px}#v6 .bar button{flex:1}}
 @media(max-width:380px){.move .bars{display:none}}
+
+/* more like this */
+.alike{border-top:1px solid var(--line);padding-top:14px}.alike h3{font-size:20px;letter-spacing:-.01em}.alike h4{font-size:15px;color:var(--soft);font-weight:600;margin:18px 0 4px}.alike .rows{border-top:1px solid var(--line)}.alike .row a{padding-inline:0}.alike .row:last-child{border-bottom:0}
+#v8 .bar select{width:100%}
+@media(max-width:959.9px){.wide{display:none}nav a{font-size:12px}}

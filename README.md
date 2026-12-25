@@ -1,6 +1,6 @@
 # Duncan's paper list
 
-A page that ranks new hep-ph and hep-th papers by how close they are to your own and to the ones you like. It keeps saved papers in folders, on a map and as BibTeX, lets you review new papers one at a time, shows papers by names you follow, and has a Trends tab on what is rising and fading.
+A page that ranks new hep-ph and hep-th papers by how close they are to your own and to the ones you like. It keeps saved papers in folders, on a map and as BibTeX, lets you review new papers one at a time, shows papers by names you follow, has a Trends tab on what is rising and fading, lists the papers that cite yours, and finds more papers like any other one.
 It runs by itself on GitHub. No Claude or other AI service is involved.
 
 ## Set it up
@@ -37,6 +37,12 @@ Papers you like count almost as much as your own, and papers like them move up. 
 A score of 100 is how close your own papers typically are to each other. It matches words, not meaning, so it can miss a related paper that uses different terms.
 New papers of yours, and their co-authors, are picked up from INSPIRE.
 
+Reference lists count too. `cites.py` reads them from INSPIRE, and a paper that cites the same work as one of yours moves up by as much as 50 points. References that many recent papers share, or that have thousands of citations, count for little. A paper whose list has nothing in common with yours loses up to 40% of its score, and a paper that cites you is always listed. New papers usually have their list on INSPIRE within a day or two. Until then words alone decide, and the next run adds the list.
+The first run asks INSPIRE about 100 times, one request every few seconds, and later runs a handful of times. If INSPIRE is down, the page keeps the last citing papers and the references it has already read.
+
+## More like this
+The page compares a paper's words with the last 30 days and with an index of the older listings, `docs/older.json`, which each run builds with `older.mjs` and publishes without storing it here. It also asks INSPIRE for the works that paper cites, and shows the closest. That request goes straight from your browser to INSPIRE, only when you press the button or open an older paper.
+
 ## How topics work
 `topics.json` holds the topics, their colors and their words. A number after a word is its weight, and a word cut short with `~` matches longer ones. Each paper goes to the topic with the most points, with titles counting three times.
 
@@ -57,6 +63,8 @@ Everything in the repository is public, including your co-author list. What you 
 ## The files
 - `update.py`: reads arXiv and INSPIRE, writes `docs/papers.json`
 - `topics.py`, `topics.json`: sort papers into topics
+- `cites.py`: reads references and citing papers from INSPIRE, writes `docs/citing.json`
+- `older.mjs`: builds the index of older papers
 - `trends.py`: counts what is rising and fading, writes `docs/trends.json`. The limits are at the top.
 - `docs/rank.js`: ranking, groups and the map's layout. The numbers to adjust are at the top.
 - `docs/store.js`: what your browser keeps, and how two copies merge

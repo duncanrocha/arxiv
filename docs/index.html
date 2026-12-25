@@ -3,13 +3,13 @@
 <title>Duncan's papers</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://inspirehep.net; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=16">
 </head><body>
 <header id="top">
 <div class="brand"><h1>Duncan's papers</h1><p><span id="stamp">Loading your list</span> <span id="synced" hidden><span></span> <a href="#sync">Set up</a></span></p></div>
-<nav aria-label="Views"><a href="#for-you" id="t1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><span class="lab">For you</span></a><a href="#saved" id="t2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span class="lab">Saved</span></a><a href="#names" id="t3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4-6 8-6s7 2 8 6"/></svg><span class="lab">Names</span></a><a href="#trends" id="t6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg><span class="lab">Trends</span></a><a href="#hidden" id="t4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12c2-4 5-6 8-6s6 2 8 6c-2 4-5 6-8 6s-6-2-8-6zM5 20L19 4"/></svg><span class="lab">Hidden</span></a></nav>
+<nav aria-label="Views"><a href="#for-you" id="t1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><span class="lab">For you</span></a><a href="#saved" id="t2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span class="lab">Saved</span></a><a href="#names" id="t3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4-6 8-6s7 2 8 6"/></svg><span class="lab">Names</span></a><a href="#citing" id="t8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h4l2-5V6H4v6h4M14 17h4l2-5V6h-7v6h4"/></svg><span class="lab">Citing<span class="wide"> you</span></span></a><a href="#trends" id="t6"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg><span class="lab">Trends</span></a><a href="#hidden" id="t4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12c2-4 5-6 8-6s6 2 8 6c-2 4-5 6-8 6s-6-2-8-6zM5 20L19 4"/></svg><span class="lab">Hidden</span></a></nav>
 <a href="#settings" id="t7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 7a2 2 0 104 0 2 2 0 10-4 0M7 17a2 2 0 104 0 2 2 0 10-4 0"/></svg><span class="lab">Settings</span></a>
 </header>
 <div id="topics" role="group" aria-label="Topics"></div>
@@ -72,6 +72,11 @@
 <div id="hidden"></div>
 </section>
 
+<section id="v8" aria-labelledby="t8" hidden>
+<div class="bar"><label for="cited"><span class="sr">Which of your papers</span><select id="cited"></select></label></div>
+<div id="citing"></div>
+</section>
+
 <section id="v6" aria-labelledby="t6" hidden>
 <div class="bar"><button id="f-hep-ph" aria-pressed="true">hep-ph</button><button id="f-hep-th" aria-pressed="false">hep-th</button></div>
 <div id="trends"></div>
@@ -103,12 +108,13 @@
 <input type="file" id="file" accept=".json,.txt,application/json,text/plain" aria-label="Backup file to import" hidden></details>
 <details id="basis"><summary>What the ranking is based on</summary>
 <p>Each new paper's title and abstract are compared with yours, word by word. Papers you like count almost as much as your own, so similar ones move up. Papers you dislike push similar ones down. Papers by past co-authors, and topics you boost, move up too. A score of 100 means as close to one of your papers as your own papers typically are to each other.</p>
+<p>Reference lists from INSPIRE count too. A paper that cites the same work as one of yours moves up by as much as 50, and a paper that cites yours moves up and is always listed. References that everyone cites count for little. A paper whose references have nothing in common with yours moves down. New papers usually have their list on INSPIRE within a day or two, and until then words alone decide.</p>
 <p>Your papers on INSPIRE</p><ul id="mine"></ul>
 <p>Past co-authors</p><ul id="cos" class="cols"></ul></details>
 <details><summary>How papers get their colors</summary>
 <p>Each paper goes to the topic whose words it uses most, in the title above all. The topics and their words are in the file topics.json in the repository, and you can edit them there. It's a rough sort, so a paper about two topics lands in only one.</p></details>
 </section>
-<footer>Titles, authors and abstracts come from arXiv. This page isn't run or endorsed by arXiv.</footer>
+<footer>Titles, authors and abstracts come from arXiv, and references from INSPIRE. Neither runs or endorses this page.</footer>
 </div>
 <div id="shade"></div>
 <aside id="pane" aria-label="Open paper" hidden>
@@ -118,5 +124,5 @@
 </aside>
 </main>
 <div id="toast" role="status" hidden></div>
-<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=15"></script><script src="store.js?v=15"></script><script src="sync.js?v=15"></script><script src="app.js?v=15"></script>
+<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=16"></script><script src="store.js?v=16"></script><script src="sync.js?v=16"></script><script src="app.js?v=16"></script>
 </body></html>

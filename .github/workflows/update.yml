@@ -31,8 +31,20 @@ jobs:
           path: listings.json.gz
           key: listings-${{ github.run_id }}
           restore-keys: listings-
-      - name: Fetch papers and count trends
+      - uses: actions/cache/restore@v4
+        with:
+          path: cites.json.gz
+          key: cites-${{ github.run_id }}
+          restore-keys: cites-
+      - name: Fetch papers, references and trends
         run: python3 update.py
+      - name: Index the older papers
+        run: node older.mjs || curl -sfLo docs/older.json "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/older.json" || echo "No older papers this time"
+      - uses: actions/cache/save@v4
+        if: hashFiles('cites.json.gz') != ''
+        with:
+          path: cites.json.gz
+          key: cites-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/cache/save@v4
         if: hashFiles('listings.json.gz') != ''
         with:
@@ -44,7 +56,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs profile.json
           git diff --cached --quiet || git commit -m "Update the paper list"
-          git push
+          git push || (git pull --rebase && git push)
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -5,6 +5,7 @@ const STOP = new Set(`a about machine learning additional searching motivating a
 const SHORT = { dm: 'dark matter', wimp: 'wimp', alp: 'axion', alps: 'axion', axions: 'axion', eft: 'effective field theory', smeft: 'effective field theory',
   gw: 'gravitational wave', gws: 'gravitational wave', pbh: 'primordial black hole', pbhs: 'primordial black hole', 'μ': 'muon', flavour: 'flavor', flavours: 'flavor', hl: '', ml: 'machine learning' };
 const CLOSE = 0.80, RELATED = 0.50, BONUS = 0.25, LIKE = 0.9, PULL = 0.35, PUSH = 0.45, BOOST = 0.35;
+const REFS = 4.5, REFMOST = 0.5, CITED = 0.25;     // shared references, the most they can add, and citing you
 
 const plain = s => s.replace(/[ıøØłŁđĐ]/g, c => 'ioOlLdD'['ıøØłŁđĐ'.indexOf(c)]).normalize('NFD').replace(/\p{Mn}/gu, '');
 const single = v => v.endsWith('ies') && v.length > 4 ? v.slice(0, -3) + 'y'
@@ -73,12 +74,20 @@ class Ranker {
   against(v) { const s = new Float64Array(this.papers.length); for (const [t, x] of v) { const l = this.post.get(t); if (l) for (let i = 0; i < l.length; i += 2) s[l[i]] += x * l[i + 1]; } return s; }
   ref(p) { let r = this.cache.get(p.id); if (!r) { const v = this.vector(p); this.cache.set(p.id, r = { p, v, s: this.against(v) }); } return r; }
   has(i, phrase) { let f = this.flat.get(i); if (f === undefined) { const p = this.papers[i]; this.flat.set(i, f = ' ' + words(p.title, true).join(' ') + ' | ' + words(p.abstract, true).join(' ') + ' '); } return f.includes(' ' + phrase + ' '); }
+  // What a paper's reference list adds to its score or takes away. Without one yet, words alone decide.
+  byRefs(p, s) {
+    const r = p.r; if (!r) return 0; let x = s;
+    if (!r.n && r.of >= 15) x *= 0.6; else if (r.b < 0.004 && r.of >= 10) x *= 0.8;      // similar words, but another literature
+    if (r.n >= 2) x += Math.min(REFMOST, REFS * r.b);
+    if (r.to) x = Math.max(x, RELATED) + CITED;
+    return x - s;
+  }
   // liked, disliked: papers. boost, mute: phrases. Gives one row for each paper, in order.
   rank({ liked = [], disliked = [], boost = [], mute = [] } = {}) {
     const L = liked.map(p => this.ref(p)), D = disliked.map(p => this.ref(p)), n = this.papers.length, S = new Array(this.own.length), rows = new Array(n);
     const B = boost.map(t => [t, words(t, true).join(' ')]).filter(x => x[1]), M = mute.map(t => [t, words(t, true).join(' ')]).filter(x => x[1]);
-    const base = new Float64Array(n);
-    for (let i = 0; i < n; i++) { for (let k = 0; k < S.length; k++) S[k] = this.ownSims[k][i]; base[i] = Ranker.blend(S) / this.yard; }
+    const base = new Float64Array(n), refs = new Float64Array(n);
+    for (let i = 0; i < n; i++) { for (let k = 0; k < S.length; k++) S[k] = this.ownSims[k][i]; base[i] = Ranker.blend(S) / this.yard; const x = this.byRefs(this.papers[i], base[i]); base[i] += x; refs[i] = x; }
     // What the listed papers share with a marked one anyway, so that a like or dislike moves its own kind and not the whole field.
     const listed = []; for (let i = 0; i < n; i++) if (base[i] >= RELATED) listed.push(i);
     const usual = l => l.map(d => listed.reduce((s, i) => s + d.s[i], 0) / (listed.length || 1)), uL = usual(L), uD = usual(D);
@@ -90,7 +99,7 @@ class Ranker {
       for (let k = 0; k < S.length; k++) if ((S[k] = this.ownSims[k][i]) > best) { best = S[k]; mine = near = this.mine[k]; }
       if (L.length) {
         const all = S.slice(); for (const l of L) if (l.p.id !== p.id) { const x = LIKE * l.s[i]; all.push(x); if (x > best) { best = x; near = l.p; how = 'liked'; } }
-        s = Ranker.blend(all) / this.yard;
+        s = Math.max(0, Ranker.blend(all) / this.yard + refs[i]);
       }
       const [pull, fan] = tug(L, uL, i, p.id); let [push, from] = tug(D, uD, i, p.id); push *= PUSH; if (push < 0.03) from = null;
       if (how === 'own' && PULL * pull >= 0.05) { near = fan; how = 'both'; }
@@ -161,5 +170,5 @@ class Ranker {
     return { places: P, ties: E };
   }
 }
-globalThis.Rank = { Ranker, same, parts, words, cosine, CLOSE, RELATED };
+globalThis.Rank = { Ranker, same, parts, words, terms, cosine, CLOSE, RELATED };
 })();

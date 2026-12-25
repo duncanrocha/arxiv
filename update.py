@@ -5,7 +5,7 @@ No AI service is used. Only the Python standard library is needed.
 """
 import datetime as dt, gzip, html, json, os, re, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
-import topics, trends
+import cites, topics, trends
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://export.arxiv.org/api/query"
@@ -253,7 +253,7 @@ def coauthors(prof):
 
 
 # ---------- writing the site's data ----------
-def save_papers(papers, prof, cfg, old, source, now):
+def save_papers(papers, prof, cfg, old, source, now, found=None, works=None):
     """docs/papers.json: everything the page needs to rank by itself. One paper to a line keeps the git history small."""
     first = {p["id"]: p.get("seen", "") for p in (old or {}).get("papers", [])}
     today = now.date().isoformat()
@@ -263,12 +263,14 @@ def save_papers(papers, prof, cfg, old, source, now):
             continue
         q = dict(id=p["id"], title=p["title"], authors=p["authors"][:60], cat=p["cat"], date=p["date"],
                  seen=first.get(p["id"], today) if first else "", topic=topics.sort(p, book), abstract=p["abstract"])
+        if (found or {}).get(p["id"]):
+            q["r"] = found[p["id"]]
         if len(p["authors"]) > 60:
             late = [a for a in p["authors"][60:] if any(same(n, a) == 2 for n in coauthors(prof))]
             q["authors"] += late
             q["more"] = len(p["authors"]) - 60 - len(late)
         rows.append(q)
-    head = dict(updated=now.isoformat(timespec="minutes"), source=source, days=cfg["days"], categories=cfg["categories"],
+    head = dict(works=works or {}, inspire=cfg["inspire_author"], updated=now.isoformat(timespec="minutes"), source=source, days=cfg["days"], categories=cfg["categories"],
                 areas=cfg.get("coauthor_areas") or list(AREAS), coauthors=coauthors(prof),
                 topics=[dict(id=t["id"], name=t["name"], color=t.get("color", "")) for t in book["topics"]],
                 mine=[dict(id=p["id"], title=p["title"], abstract=p["abstract"]) for p in prof["papers"]]
@@ -277,6 +279,23 @@ def save_papers(papers, prof, cfg, old, source, now):
     with open(path("docs", "papers.json.tmp"), "w", encoding="utf-8") as f:
         f.write(dump(head)[:-1] + ',"papers":[\n' + ",\n".join(map(dump, rows)) + "\n]}\n")
     os.replace(path("docs", "papers.json.tmp"), path("docs", "papers.json"))
+
+
+def references(papers, prof, cfg, today):
+    """Shared references and citing papers. Without INSPIRE the ranking goes by words, and the last citing papers stay."""
+    try:
+        order = [dict(id=p["id"], title=p["title"]) for p in prof["papers"]]
+        kept, trouble = cites.read(cites.Inspire(), cfg["inspire_author"], papers, today)
+        for t in trouble:
+            print("INSPIRE, partly skipped:", t, file=sys.stderr)
+        if kept["citing"] and kept["mine"]:
+            save("docs/citing.json", cites.page(kept, order, prof["me"], lambda a, b: same(a, b) == 2, lambda c, book=topics.load(): topics.sort(c, book)), separators=(",", ":"))
+        found, works = cites.match(kept, order)
+        print("References for", len(found), "of", len(papers), "papers;", len(kept["citing"]), "papers cite yours")
+        return found, works
+    except Exception as e:
+        print("References skipped:", repr(e), file=sys.stderr)
+        return {}, {}
 
 
 def main():
@@ -303,7 +322,9 @@ def main():
                 papers.setdefault(p["id"], dict(p, abstract=p.get("abstract", "")))
         papers = list(papers.values())
     edge = (now.date() - dt.timedelta(days=cfg["days"])).isoformat()
-    save_papers([p for p in papers if p["date"] >= edge], prof, cfg, old, source, now)
+    shown = [p for p in papers if p["date"] >= edge]
+    found, works = references(shown, prof, cfg, now.date())
+    save_papers(shown, prof, cfg, old, source, now, found, works)
     print(len(papers), "papers read")
     if source == "search":
         save_trends(papers, cfg, now.date())

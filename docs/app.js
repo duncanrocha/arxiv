@@ -17,8 +17,9 @@ const wide = matchMedia('(min-width:960px)'), split = () => wide.matches && docu
 
 // ---------- what you've marked, and the order that gives ----------
 const mark = id => M.get(id) || { folders: [], t: {} };
-let TR = null;                                 // the trends, once that tab has been opened
-const known = id => at.get(id)?.p || Store.paper(id) || (TR?.papers[id] && { id, ...TR.papers[id] });
+let TR = null, CI = null;                       // the trends and the papers that cite you, once those tabs have been opened
+const extra = new Map(), take = p => { const q = extra.get(p.id); if (!q || (p.abstract && !q.abstract)) extra.set(p.id, p); return p; };      // papers from outside the last 30 days
+const known = id => { const a = at.get(id)?.p, b = Store.paper(id), c = extra.get(id); return a || (b && !b.abstract && c?.abstract ? c : b) || c; };
 function refresh() {
   M = Store.marks(); names = Store.group('name').map(x => x.name); topics = { boost: Store.group('boost'), mute: Store.group('mute') };
   if (!R) return;
@@ -30,7 +31,7 @@ function refresh() {
 const onList = r => r.tier && !r.muted.length && !mark(r.p.id).hidden;
 // Runs a change, then says what it did to the list, with an undo.
 function change(facts, text, papers = []) {
-  const before = new Map([...at].map(([i, r]) => [i, r.order])), undo = Store.set(facts, ...papers), ids = new Set(papers.map(p => p.id));
+  const before = new Map([...at].map(([i, r]) => [i, r.order])), undo = Store.set(facts, ...papers.map(p => p.abstract ? p : { ...p, abstract: extra.get(p.id)?.abstract || '' })), ids = new Set(papers.map(p => p.id));
   let up = 0, down = 0; for (const r of rows) { const d = r.order - before.get(r.p.id); if (ids.has(r.p.id) || (!r.tier && d > -0.02)) continue; if (d > 0.02) up++; else if (d < -0.02) down++; }
   const moved = [up && `${count(up, 'paper')} moved up`, down && `${count(down, 'paper')} moved down`].filter(Boolean).join(', ');
   const back = () => { undo(); if (papers.length === 1 && opened && here !== 'one-by-one') open(papers[0].id); };
@@ -48,16 +49,21 @@ const day = d => { if (!d) return ''; const [y, m, k] = d.split('-').map(Number)
 const quote = t => '“' + t + '”';
 function why(r) {
   const w = el('p'), bits = [], add = (...x) => bits.push(x); w.append(el('strong', '', 'Why it’s here: '));
+  const ref = r.p.r, own = k => link(D.mine[k].id, D.mine[k].title), work = i => { const [who, year, title, id] = D.works[i], a = link(id, [who, year].filter(Boolean).join(' ')); a.title = title; return a; };
+  if (ref?.to) add('cites your paper ', ...ref.to.flatMap((k, i) => i ? [' and ', own(k)] : [own(k)]));
   if (r.collab.length) add('by past co-author' + (r.collab.length > 1 ? 's ' : ' ') + r.collab.join(', '));
   const t = r.tier !== 'coauthor' && r.mine ? R.shared(r.p, r.mine, true) : [], l = r.near && r.how !== 'own' ? R.shared(r.p, r.near) : [];
-  if (t.length && (r.how !== 'liked' || r.base >= Rank.RELATED)) add(`shares ${t.map(quote).join(', ')} with your paper `, link(r.mine.id, r.mine.title));
+  if (ref?.k !== undefined && D.mine[ref.k]) { const l = ref.w.filter(i => D.works[i]?.[0]).map(work); add(`cites ${ref.n} of the works that your paper `, own(ref.k), ' cites', ...(l.length ? [', such as ', ...l.flatMap((a, i) => i ? [i === l.length - 1 ? ' and ' : ', ', a] : [a])] : [])); }
+  if (t.length && (r.how !== 'liked' || r.base >= Rank.RELATED)) r.mine === D.mine[ref?.k] ? add(`shares ${t.map(quote).join(', ')} with it too`) : add(`shares ${t.map(quote).join(', ')} with your paper `, link(r.mine.id, r.mine.title));
   if (l.length) add(`shares ${l.slice(0, bits.length ? 2 : 4).map(quote).join(', ')} with a paper you liked, `, link(r.near.id, r.near.title));
   if (r.up.length) add(`mentions ${r.up.map(quote).join(', ')}, which you boosted`);
   if (r.muted.length) add(`left out because it mentions ${r.muted.map(quote).join(', ')}, which you muted`);
   if (r.from) add('moved down because it’s close to a paper you disliked, ', link(r.from.id, r.from.title));
-  bits.forEach((b, i) => { if (i) w.append('; '); w.append(...b); });
+  bits.forEach((b, i) => { if (i) w.append('; '); w.append(...b); }); if (!bits.length) w.append('its words are close to yours');
   const s = Math.round(r.order * 100), b = Math.round(r.base * 100);
   w.append(`. Score ${s}` + (tuned && s !== b ? `, ${s > b ? 'up' : 'down'} from ${b} before your feedback.` : '.'));
+  if (D.works && Object.keys(D.works).length && !ref) w.append(' INSPIRE doesn’t have its reference list yet, so this goes by words alone.');
+  else if (ref && !ref.n && ref.of >= 15) w.append(` None of its ${ref.of} references are in your papers, so its score is lower.`);
   return w;
 }
 // ---------- topics ----------
@@ -72,14 +78,14 @@ const hot = (p, a) => (at.get(p.id)?.collab || []).includes(a) || names.some(f =
 const known3 = p => p.authors.filter((a, i) => i < 3 || (hot(p, a) && i < 60)).slice(0, 8);
 function row(p, o = {}) {
   const li = el('li', 'row'), a = el('a'), r = at.get(p.id), m = mark(p.id), t = topicOf(p), d = el('span', 'txt'), h = el('span', 'ti'), au = el('span', 'au'); li.dataset.id = p.id;
-  const tile = tint(el('span', 'tile', r ? Math.round(r.order * 100) : ''), t); tile.title = t.name; tile.setAttribute('aria-hidden', 'true');
+  const tile = tint(el('span', 'tile', o.tile ?? (r ? Math.round(r.order * 100) : '')), t); tile.title = t.name; tile.setAttribute('aria-hidden', 'true');
   if (o.n) h.append(el('b', '', o.n + '. ')); h.append(p.title);
   const cut = p.authors.length > 4 ? known3(p) : p.authors; cut.forEach((x, i) => { if (i) au.append(', '); au.append(hot(p, x) ? el('mark', '', x) : x); });
   const rest = p.authors.length - cut.length + (p.more || 0); if (rest) au.append(` and ${rest} more`);
-  const tags = [p.seen && p.seen === D.updated.slice(0, 10) && 'New today', m.vote === 1 && 'Liked', m.vote === -1 && 'Disliked', m.saved && here !== 'saved' && 'Saved', m.note && 'Has a note', o.note].filter(Boolean);
+  const tags = [r?.p.r?.to && here !== 'citing' && 'Cites you', p.seen && p.seen === D.updated.slice(0, 10) && 'New today', m.vote === 1 && 'Liked', m.vote === -1 && 'Disliked', m.saved && here !== 'saved' && 'Saved', m.note && 'Has a note', o.note].filter(Boolean);
   d.append(h, au); if (tags.length) d.append(el('span', 'tags', tags.join(', ')));
   a.append(tile, d, el('span', 'sr', `${t.name}${r ? ', score ' + Math.round(r.order * 100) : ''}`)); a.href = '#' + spot() + '/' + p.id;
-  a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); open(p.id, true); });
+  a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); open(p.id, true, o.nest); });
   li.append(a); math(h); if (p.id === opened) a.setAttribute('aria-current', 'true'); return li;
 }
 const list = (ps, f = () => ({})) => { const u = el('ul', 'rows'); ps.forEach((p, i) => u.append(row(p, f(p, i)))); return u; };
@@ -107,11 +113,12 @@ function sheet(p, o = {}) {
   top.append(el('span', '', t.name)); if (r) top.append(el('span', '', `Score ${Math.round(r.order * 100)}`)); ti.append(link(p.id, p.title));
   const meta = el('p', '', [p.cat, p.id, p.date && 'submitted ' + day(p.date), p.seen && p.seen === D.updated.slice(0, 10) && 'new today'].filter(Boolean).join(', ')); h.append(top, ti, meta);
   const go = el('p', 'go'), a = link(p.id, 'Open on arXiv'), pdf = el('a', '', 'PDF'); go.append(a); if (okId(p.id)) { pdf.href = 'https://arxiv.org/pdf/' + p.id; go.append(pdf); } h.append(go); out.push(h);
-  if (p.abstract) out.push(el('p', 'abs', p.abstract));
+  const abs = el('p', 'abs', p.abstract || ''); out.push(abs); if (!p.abstract) { abs.textContent = 'Getting the abstract.'; abstract(p).then(t => { abs.textContent = t || 'The abstract couldn’t be loaded here. It’s on arXiv.'; math(abs); }); }
   if (r && (r.tier || r.muted.length)) { const w = why(r); w.className = 'why'; out.push(w); }
-  else if (!r) out.push(el('p', 'soft', `Older than ${D.days} days, so it’s no longer ranked.`));
+  else if (!r) out.push(el('p', 'soft', within(p, D.days) ? 'It isn’t on the list, because it’s outside the archives you read.' : `Older than ${D.days} days, so it’s no longer ranked.`));
+  const cited = CI?.papers.find(c => c.id === p.id); if (cited && !r?.p.r?.to) { const w = el('p', 'why'); w.append(el('strong', '', 'Cites you: '), ...cited.to.flatMap((k, i) => [i ? '; ' : '', link(D.mine[k].id, D.mine[k].title)]), '.'); out.push(w); }
   out.push(people(p)); if (m.saved && o.act !== false) { const f = el('div', 'keep'); f.append(...shelf(p, m)); out.push(f); }
-  out.forEach(math); return out;
+  out.push(o.act === false ? '' : alike(p)); return out.filter(Boolean).map(math);
 }
 const K = (p, what) => `p|${p.id}|${what}`;
 function vote(p, v) {
@@ -323,6 +330,65 @@ function drawHidden() {
 document.querySelectorAll('[data-show]').forEach(b => { b.onclick = () => { show = b.dataset.show; more = 40; drawHidden(); refilter(); }; });
 $('find').oninput = () => { more = 40; drawHidden(); refilter(); };
 
+// ---------- more like this ----------
+const HEP = 'https://inspirehep.net/api/', ask = async u => { const r = await fetch(HEP + u, { signal: AbortSignal.timeout(20000) }); if (!r.ok) throw r.status; return r.json(); };
+const tidyText = s => (s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), turn = n => n.includes(',') ? n.split(',').map(x => x.trim()).reverse().join(' ') : n;
+async function abstract(p) {
+  if (p.abstract) return p.abstract; const q = extra.get(p.id); if (q?.abstract) return q.abstract; if (!okId(p.id)) return '';
+  try { const m = (await ask(`arxiv/${p.id}?fields=abstracts.value`)).metadata, t = tidyText(m.abstracts?.[0]?.value); if (t) extra.set(p.id, { ...p, abstract: t }); return t; } catch { return ''; }
+}
+let OLD = null; const near = new Map(), asking = new Set();      // the index of older papers; what was found for each paper
+async function older() {
+  if (OLD) return OLD; const r = await fetch('older.json', { cache: 'no-cache' }); if (!r.ok) throw r.status; const d = await r.json(), at1 = new Map(d.terms.map((t, i) => [t, i]));
+  const post = new Map(); d.papers.forEach((p, i) => { for (let k = 0; k < p[7].length; k += 2) { let l = post.get(p[7][k]); if (!l) post.set(p[7][k], l = []); l.push(i, p[7][k + 1]); } });
+  return OLD = { ...d, at: at1, post };
+}
+const best6 = (s, get, min = 0.3) => [...s].map((x, i) => [x / R.yard, i]).filter(x => x[0] >= min).sort((a, b) => b[0] - a[0]).slice(0, 24).map(([x, i]) => [x, get(i)]).filter(x => x[1]).slice(0, 6);
+async function find(p) {                      // [title, note, papers with how close they are]
+  const full = { ...p, abstract: await abstract(p) }, v = R.vector(full), out = [], skip = new Set([p.id]);
+  const fresh = best6(R.against(v), i => skip.has(D.papers[i].id) ? null : D.papers[i]); out.push([`Last ${D.days} days`, fresh]);
+  try {
+    const o = await older(), s = new Float64Array(o.papers.length); let size = 0; const w = [];
+    for (const [t, n] of Rank.terms(full)) { const k = o.at.get(t), x = (1 + Math.log(n)) * (k === undefined ? 9 : o.idf[k] / 100) * (t.includes(' ') ? 1.3 : 1); size += x * x; if (k !== undefined) w.push([k, x]); }
+    size = Math.sqrt(size) || 1; for (const [k, x] of w) { const l = o.post.get(k); if (l) for (let i = 0; i < l.length; i += 2) s[l[i]] += x / size * l[i + 1] / 1000; }
+    out.push(['Earlier, from the listings kept here', best6(s, i => { const [id, title, au, more, cat, date, k] = o.papers[i]; return skip.has(id) ? null : take({ id, title, authors: au.split('; '), ...(more ? { more } : {}), cat, date, topic: D.topics[k]?.id || '' }); })]);
+  } catch { out.push(['Earlier, from the listings kept here', null]); }
+  try {                                        // what it cites, closest first: this is where the oldest ones come from
+    const refs = [...new Set(((await ask(`arxiv/${p.id}?fields=references.record`)).metadata.references || []).map(x => x.record?.$ref.split('/').at(-1)).filter(Boolean))].slice(0, 240), got = [];
+    for (let i = 0; i < refs.length; i += 60) got.push(...(await ask(`literature?size=60&fields=titles.title,authors.full_name,arxiv_eprints,earliest_date,abstracts.value&q=${encodeURIComponent(refs.slice(i, i + 60).map(x => 'recid:' + x).join(' or '))}`)).hits.hits);
+    const ps = got.map(h => h.metadata).filter(m => okId(m.arxiv_eprints?.[0]?.value)).map(m => { const e = m.arxiv_eprints[0], a = (m.authors || []).map(x => turn(x.full_name)); return { id: e.value, title: tidyText(m.titles?.at(-1)?.title), authors: a.slice(0, 20), ...(a.length > 20 ? { more: a.length - 20 } : {}), cat: e.categories?.[0] || '', date: /^\d{4}-\d\d-\d\d$/.test(m.earliest_date) ? m.earliest_date : '', abstract: tidyText(m.abstracts?.[0]?.value), topic: '' }; });
+    out.push(['Works it cites, closest first', refs.length ? best6(ps.map(q => Rank.cosine(v, R.vector(q))), i => skip.has(ps[i].id) ? null : take(ps[i]), 0.15) : 'none']);
+  } catch { out.push(['Works it cites, closest first', null]); }
+  return out;
+}
+function alike(p) {
+  const s = el('div', 'alike'), done = near.get(p.id);
+  if (!done) { const b = btn(asking.has(p.id) ? 'Looking for papers like this' : 'More like this', async () => { if (asking.has(p.id)) return; asking.add(p.id); drawPane(); try { near.set(p.id, await find(p)); } catch (e) { console.error(e); say('That didn’t work. Try again in a moment.'); } asking.delete(p.id); if (opened === p.id) { drawPane(); $('sheet').querySelector('.alike')?.scrollIntoView({ block: 'start' }); } }); b.disabled = asking.has(p.id); b.dataset.key = p.id + '|alike'; s.append(b); return s; }
+  s.append(el('h3', '', 'More like this'), el('p', 'soft', 'The number is how close a paper’s words are to this one’s.'));
+  for (const [t, l] of done) {
+    s.append(el('h4', '', t)); if (l === null) s.append(el('p', 'soft', 'This couldn’t be loaded just now.')); else if (l === 'none') s.append(el('p', 'soft', 'INSPIRE doesn’t have its reference list yet.')); else if (!l.length) s.append(el('p', 'soft', 'Nothing close enough.'));
+    else { const u = el('ul', 'rows'); for (const [x, q] of l) u.append(row(known(q.id) || q, { tile: Math.round(100 * x), nest: true, note: q.date ? day(q.date) : '' })); s.append(u); }
+  }
+  return s;
+}
+
+// ---------- who cites you ----------
+let citedOne = '';
+function drawCiting() {
+  if (!CI) {
+    $('citing').replaceChildren(box('Loading the papers that cite you.'));
+    fetch('citing.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { CI = d; d.papers.forEach(p => take(p)); dirty.add('citing'); if (here === 'citing') paint(); }).catch(() => { $('citing').replaceChildren(box('These couldn’t be loaded. Reload the page to try again.')); });
+    return;
+  }
+  const sel = $('cited'), n = k => CI.papers.filter(p => p.to.includes(k)).length, own = D.mine.map((m, k) => [k, n(k), m.title]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), short = t => { t = t.replace(/\\([A-Za-z]+)/g, '$1').replace(/[${}_^\\]/g, ''); return t.length > 70 ? t.slice(0, 67).replace(/ \S*$/, '') + '…' : t; };
+  sel.replaceChildren(new Option(`Any of your papers (${CI.papers.length})`, ''), ...own.map(([k, c, t]) => new Option(`${short(t)} (${c})`, k))); sel.value = citedOne;
+  const ps = CI.papers.filter(p => !citedOne || p.to.includes(+citedOne)), cut = plus(D.updated.slice(0, 10), -30), year = plus(D.updated.slice(0, 10), -365), out = [], note = p => ({ note: [p.date && day(p.date), p.self && 'you’re an author', !citedOne && 'cites ' + and(p.to.map(k => short(D.mine[k].title)))].filter(Boolean).join(', ') });
+  for (const [t, f] of [['Last 30 days', p => p.date >= cut], ['Last 12 months', p => p.date < cut && p.date >= year], ['Earlier', p => p.date < year]]) { const l = ps.filter(f); if (l.length) out.push(el('h2', '', `${t} (${l.length})`), list(l, note)); else if (t === 'Last 30 days') out.push(el('h2', '', t), box('No new papers cite this yet.')); }
+  const more = el('p', 'soft lead'), a = el('a', '', 'all of them on INSPIRE'); a.href = 'https://inspirehep.net/literature?sort=mostrecent&q=' + encodeURIComponent('refersto:author:' + D.inspire); more.append(CI.elsewhere ? `${count(CI.elsewhere, 'more isn’t', 'more aren’t')} on the arXiv. See ` : 'See ', a, '.'); out.push(more);
+  $('citing').replaceChildren(...out);
+}
+$('cited').onchange = () => { citedOne = $('cited').value; drawCiting(); refilter(); };
+
 // ---------- Trends ----------
 let field = 'hep-ph'; const unfolded = new Set();
 const days = (a, b) => `${day(a)} to ${day(b)}`, pct = (a, n) => { const x = 100 * a / n; return (x < 10 ? x.toFixed(1) : Math.round(x)) + '%'; }, plus = (d, n) => { const t = new Date(d + 'T12:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
@@ -352,7 +418,7 @@ const peak = (m, weeks) => { const k = Math.max(...m.week); return `Its busiest 
 function drawTrends() {
   if (!TR) {
     $('trends').replaceChildren(box('Loading the trends.'));
-    fetch('trends.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { TR = d; dirty.add('trends'); if (here === 'trends') paint(); }).catch(() => { $('trends').replaceChildren(box('The trends couldn’t be loaded. Reload the page to try again.')); });
+    fetch('trends.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { TR = d; for (const id in d.papers) take({ id, ...d.papers[id] }); dirty.add('trends'); if (here === 'trends') paint(); }).catch(() => { $('trends').replaceChildren(box('The trends couldn’t be loaded. Reload the page to try again.')); });
     return;
   }
   const L = TR.lists[field], M4 = L.spans.month, name = new Map(D.topics.map(t => [t.id, t.name])), out = [], h = t => el('h2', '', t), sure = m => Math.abs(m.z) >= 4.5;
@@ -394,7 +460,7 @@ function drawTrends() {
 for (const f of ['hep-ph', 'hep-th']) $('f-' + f).onclick = () => { field = f; drawTrends(); };
 
 // ---------- drawing ----------
-const V = { 'for-you': ['v1', 't1', drawList], saved: ['v2', 't2', drawSaved], names: ['v3', 't3', drawNames], hidden: ['v4', 't4', drawHidden], 'one-by-one': ['v5', 't1', drawOne], trends: ['v6', 't6', drawTrends], settings: ['v7', 't7', () => {}] };
+const V = { 'for-you': ['v1', 't1', drawList], saved: ['v2', 't2', drawSaved], names: ['v3', 't3', drawNames], hidden: ['v4', 't4', drawHidden], 'one-by-one': ['v5', 't1', drawOne], citing: ['v8', 't8', drawCiting], trends: ['v6', 't6', drawTrends], settings: ['v7', 't7', () => {}] };
 let here = 'for-you', quiet = false;
 const spot = () => here === 'saved' && view !== 'list' ? view : here, scroller = () => wide.matches ? $('col') : document.scrollingElement || document.documentElement;
 const ids = () => [...new Set([...$(V[here][0]).querySelectorAll('.row')].filter(x => x.closest('details')?.open !== false).map(x => x.dataset.id))];
@@ -402,9 +468,9 @@ function paint() { if (D && dirty.delete(here)) V[here][2](); settle(); }
 
 // ---------- the open paper ----------
 // Opens a paper beside the list, or over it on a small screen and on the pages without a list.
-function open(id, push) {
+function open(id, push, nest) {
   const u = '#' + spot() + '/' + id, was = document.body.classList.contains('over'); asked = true; opened = id;
-  if (push && !split() && !was) history.pushState({ over: 1 }, '', u); else history.replaceState(history.state, '', u);
+  if (nest || (push && !split() && !was)) history.pushState({ over: 1 }, '', u); else history.replaceState(history.state, '', u);
   drawPane(true); if (!split()) $('shut').focus({ preventScroll: true });
 }
 const refilter = () => { asked = false; if (here !== 'one-by-one') history.replaceState(history.state, '', '#' + spot()); settle(); };
@@ -416,7 +482,7 @@ function settle() {                            // on a wide screen some paper is
 let shown = null;
 function drawPane(fresh) {
   const p = opened && D && here !== 'one-by-one' ? known(opened) : null, pane = $('pane'), f = document.activeElement?.closest?.('#pane') ? document.activeElement.dataset.key : null, top = $('sheet').scrollTop, same1 = shown === p?.id; shown = p?.id || null;
-  const over = !!p && !split(); document.body.classList.toggle('over', over); pane.hidden = !p && !split(); $('col').inert = $('top').inert = over;
+  const over = !!p && !split(); document.body.classList.toggle('over', over); $('shut').hidden = !over && !history.state?.over; pane.hidden = !p && !split(); $('col').inert = $('top').inert = over;
   document.querySelectorAll('.row a[aria-current]').forEach(a => a.removeAttribute('aria-current')); if (!p) { $('sheet').replaceChildren(); $('do').replaceChildren(); $('pos').textContent = ''; $('prev').disabled = $('next').disabled = true; return; }
   document.querySelectorAll(`.row[data-id="${p.id}"] a`).forEach(a => a.setAttribute('aria-current', 'true'));
   const l = ids(), i = l.indexOf(p.id); $('pos').textContent = i < 0 ? '' : `${i + 1} of ${l.length}`; $('prev').disabled = i < 1; $('next').disabled = i < 0 || i === l.length - 1;
