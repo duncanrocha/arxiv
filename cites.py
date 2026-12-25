@@ -48,6 +48,16 @@ def flip(n):
     return " ".join(reversed([x.strip() for x in n.split(",", 1)])) if "," in n else n
 
 
+def who(m):
+    """The authors as INSPIRE lists them, each with the number of their INSPIRE profile."""
+    return [[flip(a.get("full_name", "")), int((a.get("record") or {}).get("$ref", "/0").rsplit("/", 1)[-1])] for a in m.get("authors", [])[:80]]
+
+
+def profiles(authors, listed, same):
+    """The profile number of each author on arXiv, in the same order, or 0."""
+    return [listed[i][1] if i < len(listed) and same(listed[i][0], a) else next((r for n, r in listed if same(n, a) == 2), 0) for i, a in enumerate(authors)]
+
+
 def read(ask, author, papers, today):
     """Brings the kept copy up to date. Whatever fails keeps its earlier state."""
     file = os.path.join(HERE, "cites.json.gz")
@@ -56,6 +66,7 @@ def read(ask, author, papers, today):
             kept = json.load(f)
     except (OSError, ValueError):
         kept = dict(refs={}, works={}, mine=[], citing=[])
+    kept.setdefault("who", {})
     trouble = []
 
     def part(do):
@@ -65,9 +76,9 @@ def read(ask, author, papers, today):
             trouble.append(repr(e))
 
     def mine():
-        got = ask.get("a " + author, "control_number,titles.title,arxiv_eprints.value,references.record", 100)
+        got = ask.get("a " + author, "control_number,titles.title,arxiv_eprints.value,references.record,authors.full_name,authors.record", 100)
         if got:
-            kept["mine"] = [dict(rec=m["control_number"], id=eprint(m), title=clean(m["titles"][-1]["title"]), refs=refs(m)) for m in got]
+            kept["mine"] = [dict(rec=m["control_number"], id=eprint(m), title=clean(m["titles"][-1]["title"]), refs=refs(m), who=who(m)) for m in got]
 
     def citing():
         got, page = [], 1
@@ -83,14 +94,17 @@ def read(ask, author, papers, today):
 
     def listed():
         live = {p["id"] for p in papers}
-        kept["refs"] = {i: r for i, r in kept["refs"].items() if i in live}
-        want = sorted(live - set(kept["refs"]), reverse=True)          # newest first
+        for k in ("refs", "who"):
+            kept[k] = {i: r for i, r in kept[k].items() if i in live}
+        want = sorted(live - (set(kept["refs"]) & set(kept["who"])), reverse=True)          # newest first
         for k in range(0, len(want), BATCH):
-            for m in ask.get(" or ".join("arxiv:" + i for i in want[k:k + BATCH]), "arxiv_eprints.value,references.record", BATCH + 10):
-                r = refs(m)
+            for m in ask.get(" or ".join("arxiv:" + i for i in want[k:k + BATCH]), "arxiv_eprints.value,references.record,authors.full_name,authors.record", BATCH + 10):
+                r, w = refs(m), who(m)
                 for e in m.get("arxiv_eprints", []):
                     if e["value"] in live and r:
                         kept["refs"][e["value"]] = r
+                    if e["value"] in live and w:
+                        kept["who"][e["value"]] = w
 
     def works():
         need = sorted({x for m in kept["mine"] for x in m["refs"]} - {int(k) for k, w in kept["works"].items() if w["read"] > (today - dt.timedelta(days=60)).isoformat()})

@@ -4,8 +4,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com https://inspirehep.net; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" data-for="light" media="(prefers-color-scheme:light)" content="#fbf7ec"><meta name="theme-color" data-for="dark" media="(prefers-color-scheme:dark)" content="#14151a">
+<script src="mode.js?v=18"></script>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=18">
 </head><body>
 <header id="top">
 <div class="brand"><h1>Duncan's papers</h1><p><span id="stamp">Loading your list</span> <span id="synced" hidden><span></span> <a href="#sync">Set up</a></span></p></div>
@@ -58,7 +60,8 @@
 
 <section id="v3" aria-labelledby="t3" hidden>
 <form id="add"><label for="who">Add a name to follow</label>
-<input id="who" autocomplete="off" maxlength="80" placeholder="First and last name"><button class="main">Follow</button></form>
+<input id="who" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="80" placeholder="First and last name" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list"><button class="main">Follow</button>
+<ul id="found" role="listbox" aria-label="People with that name" hidden></ul></form>
 <p class="msg" id="msg" role="status"></p>
 <div id="names"></div>
 <p class="after"><button id="copy">Copy link with my names</button></p>
@@ -84,6 +87,9 @@
 
 <section id="v7" aria-labelledby="t7" hidden>
 <h2>Settings</h2>
+<div id="look"><p id="look-is"><strong>Light or dark</strong></p>
+<div class="picks" role="group" aria-labelledby="look-is"><button data-mode="auto">Same as this device</button><button data-mode="light">Light</button><button data-mode="dark">Dark</button></div>
+<p class="soft">Each device keeps its own choice.</p></div>
 <details id="sync"><summary>Sync across devices</summary>
 <div id="sync-on" hidden>
 <p id="sync-text"></p>
@@ -124,5 +130,5 @@
 </aside>
 </main>
 <div id="toast" role="status" hidden></div>
-<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=17"></script><script src="store.js?v=17"></script><script src="sync.js?v=17"></script><script src="app.js?v=17"></script>
+<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=18"></script><script src="store.js?v=18"></script><script src="sync.js?v=18"></script><script src="app.js?v=18"></script>
 </body></html>

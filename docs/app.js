@@ -21,7 +21,7 @@ let TR = null, CI = null;                       // the trends and the papers tha
 const extra = new Map(), take = p => { const q = extra.get(p.id); if (!q || (p.abstract && !q.abstract)) extra.set(p.id, p); return p; };      // papers from outside the last 30 days
 const known = id => { const a = at.get(id)?.p, b = Store.paper(id), c = extra.get(id); return a || (b && !b.abstract && c?.abstract ? c : b) || c; };
 function refresh() {
-  M = Store.marks(); names = Store.group('name').map(x => x.name); topics = { boost: Store.group('boost'), mute: Store.group('mute') };
+  M = Store.marks(); names = Store.group('name').map(person); topics = { boost: Store.group('boost'), mute: Store.group('mute') };
   if (!R) return;
   const of = v => [...M.values()].filter(m => m.vote === v).map(m => known(m.id)).filter(Boolean);
   const q = { liked: of(1), disliked: of(-1), boost: topics.boost.map(t => t.name), mute: topics.mute.map(t => t.name) };
@@ -74,7 +74,7 @@ const tint = (e, t) => { e.style.setProperty('--c', t.color); e.style.setPropert
 
 // ---------- a paper in a list ----------
 const agree = (f, a) => same(f, a) === 2 || parts(f).join(' ') === parts(a).join(' ');     // the second part is for authors listed by initials
-const hot = (p, a) => (at.get(p.id)?.collab || []).includes(a) || names.some(f => agree(f, a));
+const hot = (p, a) => { if ((at.get(p.id)?.collab || []).includes(a)) return true; const i = names.length ? p.authors.indexOf(a) : -1; return i >= 0 && names.some(f => isBy(f, p, i)); };
 const known3 = p => p.authors.filter((a, i) => i < 3 || (hot(p, a) && i < 60)).slice(0, 8);
 function row(p, o = {}) {
   const li = el('li', 'row'), a = el('a'), r = at.get(p.id), m = mark(p.id), t = topicOf(p), d = el('span', 'txt'), h = el('span', 'ti'), au = el('span', 'au'); li.dataset.id = p.id;
@@ -96,9 +96,9 @@ function people(p) {
   const s = el('div', 'people'), g = el('div', 'picks'), long = p.authors.length > 12 && !all60.has(p.id), show = long ? p.authors.filter((a, i) => i < 8 || hot(p, a)) : p.authors, co = at.get(p.id)?.collab || [];
   s.append(el('p', 'soft', `${p.authors.length > 1 ? 'Authors' : 'Author'}. Press a name to follow it.`)); g.setAttribute('role', 'group'); g.setAttribute('aria-label', 'Follow an author');
   for (const a of show) {
-    const on = names.filter(f => agree(f, a)), b = btn('', () => {
-      if (on.length) return change(Object.fromEntries(on.map(f => [nameKey(f), null])), `Stopped following ${on.join(' and ')}.`);
-      const { n, c } = follow([a]), k = D.papers.filter(q => q.authors.some(x => agree(a, x))).length; if (!n) return say(`${a} can’t be followed by name.`);
+    const i = p.authors.indexOf(a), on = names.filter(f => isBy(f, p, i)), b = btn('', () => {
+      if (on.length) return change(Object.fromEntries(on.map(f => [f.k, null])), `Stopped following ${and([...new Set(on.map(f => f.name))])}.`);
+      const me1 = { name: a, rec: p.a?.[i] || 0, inst: '' }, { n, c } = follow([me1]), k = D.papers.filter(q => level(me1, q) === 2).length; if (!n) return say(`${a} can’t be followed by name.`);
       change(c, `Following ${a}. ${count(k, 'paper')} in the last ${D.days} days, in Names.`);
     });
     b.append(el('span', 'sign', on.length ? '✓' : '+'), a); if (co.includes(a)) b.append(el('small', '', 'past co-author'));
@@ -294,29 +294,152 @@ $('bib').onclick = () => { const ps = cite(), f = $('folder').value.startsWith('
 $('bib-copy').onclick = async () => { const ps = cite(); try { await navigator.clipboard.writeText(bibtex(ps)); say(`Copied ${count(ps.length, 'reference')}.`); } catch { say('This browser didn’t allow copying. Download the file instead.'); } };
 
 // ---------- names ----------
-const best = (n, p) => p.authors.reduce((m, a) => Math.max(m, same(n, a)), 0), nameKey = n => 'name|' + parts(n).join(' ');
-function drawNames() {
-  $('copy').hidden = !names.length;
-  if (!names.length) return $('names').replaceChildren(box('Add a name above, or press an author’s name on any open paper, and their recent papers show up here. Past co-authors are already covered in your list.'));
-  $('names').replaceChildren(...names.map(f => {
-    const s = el('section', 'who'), h = el('div', 'head'), a = el('a', '', 'Search all of arXiv'), b = btn('Remove', () => change({ [nameKey(f)]: null }, `Removed ${f}.`));
-    a.href = 'https://arxiv.org/search/?searchtype=author&order=-announced_date_first&query=' + encodeURIComponent('"' + f.replace(/"/g, '') + '"');
-    b.setAttribute('aria-label', 'Remove ' + f); h.append(el('h2', '', f), a, b); s.append(h);
-    const ps = D.papers.map(p => [p, best(f, p)]).filter(x => x[1]).sort((x, y) => y[1] - x[1] || y[0].date.localeCompare(x[0].date));
-    if (!ps.length) s.append(el('p', '', `No ${D.categories.join(' or ')} papers in the last ${D.days} days.`));
-    if (ps.length) s.append(list(ps.slice(0, 20).map(x => x[0]), (p, i) => ({ note: ps[i][1] === 1 ? 'Matched by surname or initial only, so it could be someone else' : '' })));
-    return s;
-  }));
+// A name you follow is kept as name|SLUG with the name as its value, or, once you pick the person INSPIRE knows, as name|SLUG~PROFILE with "name~institution".
+const person = ({ slug, name }) => { const [n, inst = ''] = name.split('~'), m = /~(\d{1,9})$/.exec(slug); return { k: 'name|' + slug, name: n.trim(), inst, rec: m ? +m[1] : 0 }; };
+const isBy = (f, p, i) => f.rec && p.a?.[i] ? p.a[i] === f.rec : agree(f.name, p.authors[i]);
+const best = (n, p) => p.authors.reduce((m, a) => Math.max(m, same(n, a)), 0);
+const level = (f, p) => p.authors.some((_, i) => isBy(f, p, i)) ? 2 : f.rec ? 0 : best(f.name, p);      // 2: theirs. 1: could be. 0: not
+const flat = n => parts(n).join(' ');
+function follow(list) {                       // adds people, given as names or as { name, rec, inst }. Gives back how many were new
+  const c = {}, got = [];
+  for (let x of list) {
+    if (typeof x === 'string') { const [name, rec, inst] = x.split('~'); x = { name, rec: /^\d{1,9}$/.test(rec) ? +rec : 0, inst }; }
+    const name = x.name.replace(/[~|]/g, ' ').trim().replace(/\s+/g, ' ').slice(0, 80), slug = flat(name).slice(0, 75), k = 'name|' + slug + (x.rec ? '~' + x.rec : '');
+    if (!slug || Store.get(k) || c[k] || names.some(f => x.rec ? f.rec === x.rec : flat(f.name) === slug)) continue;
+    for (const f of names) if (x.rec && !f.rec && agree(f.name, name)) c[f.k] = null;        // the same person, now with a profile
+    c[k] = name + (x.rec && x.inst ? '~' + x.inst.replace(/[~|]/g, ' ').slice(0, 80) : ''); got.push(name);
+  }
+  return { n: got.length, c, got };
 }
-function follow(list) {                       // adds names, gives back how many were new
-  const c = {}; for (let n of list) { n = n.trim().replace(/\s+/g, ' ').slice(0, 80); const k = nameKey(n); if (k.length > 5 && k.length < 90 && !Store.get(k)) c[k] = n; }
-  const n = Object.keys(c).length; return { n, c };
+
+// Finding a person: first among the authors of the last 30 days and your co-authors, then on INSPIRE.
+let folk = null; const askedFor = new Map();
+function everyone() {
+  if (folk) return folk; folk = new Map();
+  const add = (name, rec, x) => { const k = rec || flat(name); if (!k) return; const q = folk.get(k); if (q) { q.n += x.n || 0; q.co = q.co || x.co; } else folk.set(k, { name, rec, inst: '', cats: [], n: x.n || 0, co: x.co || 0 }); };
+  for (const [n, rec, k] of D.co || []) add(n, rec, { co: k }); for (const p of D.papers) p.authors.forEach((a, i) => { if (!/collaboration/i.test(a)) add(a, p.a?.[i] || 0, { n: 1 }); });
+  return folk;
 }
-$('add').addEventListener('submit', e => {
-  e.preventDefault(); const v = $('who').value, { n, c } = follow([v]); if (!parts(v).length) return say('Type a name first.');
-  if (!n) return say(`You already follow ${v.trim()}.`); $('who').value = ''; change(c, `Following ${Object.values(c)[0]}.`); $('who').focus();
+const fits = (typed, name) => { const h = parts(name); return parts(typed).every(x => { const i = h.findIndex(y => y.startsWith(x)); if (i >= 0) h[i] = ''; return i >= 0; }); };
+async function onInspire(typed) {
+  const k = flat(typed); if (askedFor.has(k)) return askedFor.get(k);
+  const words = typed.replace(/[^\p{L}\p{N}]+/gu, ' ').trim(), hs = (await ask('authors?size=25&fields=name,positions,arxiv_categories,control_number&q=' + encodeURIComponent(words + '*'))).hits.hits;
+  const l = hs.map(h => h.metadata).filter(m => m?.control_number).map(m => ({ name: tidyText(m.name?.preferred_name || turn(m.name?.value || '')), rec: +m.control_number, inst: tidyText((m.positions?.find(x => x.current) || m.positions?.[0])?.institution).replace(/ \(main\)$/, '').replace(/^Unlisted.*/, ''), cats: m.arxiv_categories || [], n: 0, co: 0 })).filter(x => x.name);
+  askedFor.set(k, l); return l;
+}
+function people4(typed, far = []) {           // the closest people to what was typed, best first
+  const all = new Map(); for (const [k, x] of everyone()) if (fits(typed, x.name)) all.set(k, { ...x });
+  for (const x of far) if (fits(typed, x.name)) { const q = all.get(x.rec); if (q) { q.inst = x.inst; q.cats = x.cats; q.name = x.name; } else all.set(x.rec, { ...x }); }
+  const known1 = new Set([...all.values()].filter(x => x.rec).map(x => flat(x.name)));
+  const good = x => (flat(x.name) === flat(typed) ? 5 : 0) + (x.co ? 4 : 0) + (x.n ? 3 + Math.min(1, x.n / 8) : 0) + (x.cats.some(c => c.startsWith('hep')) ? 2 : 0) + (x.inst ? 1 : 0);
+  const l = [...all.values()].filter(x => x.rec || !known1.has(flat(x.name))).map(x => [good(x), x]).sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name)), some = l.filter(x => x[0] > 0);
+  return (some.length > 2 ? some : l).slice(0, 8).map(x => x[1]);
+}
+const about = x => [x.inst, x.cats?.length && x.cats.slice(0, 3).join(', '), x.co && 'past co-author', x.n && `${count(x.n, 'paper')} in the last ${D.days} days`].filter(Boolean).join(', ');
+let options = [], mark1 = -1, wait1, turn1 = 0;
+function offer(l, note = '') {
+  options = l; mark1 = -1; const u = $('found'), i = $('who');
+  u.replaceChildren(...l.map((x, k) => { const li = el('li', 'opt'), on = names.some(f => x.rec ? f.rec === x.rec : flat(f.name) === flat(x.name)); li.id = 'opt' + k; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false'); li.append(el('b', '', x.name), el('span', 'soft', [on && 'following', about(x) || (x.rec ? 'no details on INSPIRE' : '')].filter(Boolean).join(', '))); li.onpointerdown = e => e.preventDefault(); li.onclick = () => pickOne(x); return li; }));
+  u.hidden = !l.length; i.setAttribute('aria-expanded', !!l.length); i.removeAttribute('aria-activedescendant'); $('msg').textContent = note;
+}
+function pickOne(x) {
+  const { n, c } = follow([x]); if (!n) { offer([]); return say(`You already follow ${x.name}.`); }
+  $('who').value = ''; turn1++; offer([]); whom = 'name|' + flat(x.name).slice(0, 75) + (x.rec ? '~' + x.rec : ''); change(c, `Following ${x.name}${x.inst ? ', ' + x.inst : ''}.`); $('who').focus();
+}
+async function lookUp(typed) {                // shows what's known here at once, and INSPIRE's answer when it comes
+  const t = ++turn1; if (flat(typed).length < 3) { offer([]); return []; }
+  offer(people4(typed), askedFor.has(flat(typed)) ? '' : 'Looking on INSPIRE.');
+  try { const far = await onInspire(typed); if (t !== turn1) return []; offer(people4(typed, far), ''); if (!options.length) $('msg').textContent = 'INSPIRE doesn’t know that name. Press Follow to add it as typed.'; }
+  catch { if (t !== turn1) return []; $('msg').textContent = 'INSPIRE can’t be reached just now. You can still pick a name here, or press Follow to add it as typed.'; }
+  return options;
+}
+$('who').addEventListener('input', () => { clearTimeout(wait1); asTyped = ''; const v = $('who').value; turn1++; if (!D || flat(v).length < 3) return offer([]); offer(people4(v), $('msg').textContent); wait1 = setTimeout(() => lookUp(v), 350); });
+$('who').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && options.length) { e.stopPropagation(); return offer([]); }
+  if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || !options.length) return; e.preventDefault();
+  mark1 = (mark1 + (e.key === 'ArrowDown' ? 1 : -1) + options.length + (mark1 < 0 && e.key === 'ArrowUp' ? 1 : 0)) % options.length;
+  [...$('found').children].forEach((li, k) => { li.setAttribute('aria-selected', k === mark1); if (k === mark1) li.scrollIntoView({ block: 'nearest' }); }); $('who').setAttribute('aria-activedescendant', 'opt' + mark1);
 });
-$('copy').onclick = async () => { const u = location.href.split('#')[0] + '#add-names=' + encodeURIComponent(names.join('|')); try { await navigator.clipboard.writeText(u); say('Link copied.'); } catch { $('msg').textContent = 'Copy this link: ' + u; } };
+let asTyped = '';                             // pressed Follow once already, with several people of that name on show
+$('add').addEventListener('submit', async e => {
+  e.preventDefault(); const v = $('who').value.trim().replace(/\s+/g, ' '); clearTimeout(wait1); if (!parts(v).length) return say('Type a name first.');
+  if (mark1 >= 0 && options[mark1]) return pickOne(options[mark1]);
+  if (asTyped !== v && D && flat(v).length > 2) {
+    const l = (await lookUp(v)).filter(x => x.rec && agree(x.name, v)); if ($('who').value.trim().replace(/\s+/g, ' ') !== v) return;
+    if (l.length === 1) return pickOne(l[0]);
+    if (l.length) { asTyped = v; $('msg').textContent = `${l.length} people have that name. Pick one, or press Follow again to follow them all by name.`; return; }
+  }
+  asTyped = ''; pickOne({ name: v, rec: 0, inst: '' });
+});
+
+// Papers INSPIRE lists for the people you picked, so work outside your categories shows too.
+const farOf = new Map(), earlier = new Map(); let reaching = false, unreached = false;
+const fromInspire = m => { const e = m.arxiv_eprints[0], l = (m.authors || []).map(x => [turn(x.full_name), +(x.record?.$ref.split('/').at(-1) || 0)]), s = l.filter((x, i) => i < 20 || names.some(f => f.rec && f.rec === x[1])); return { id: e.value, title: tidyText(m.titles?.at(-1)?.title), authors: s.map(x => x[0]), a: s.map(x => x[1]), ...(l.length > s.length ? { more: l.length - s.length } : {}), cat: e.categories?.[0] || '', date: /^\d{4}-\d\d-\d\d$/.test(m.earliest_date) ? m.earliest_date : '', abstract: tidyText(m.abstracts?.[0]?.value), topic: '' }; };
+const papersBy = async (q, size) => (await ask(`literature?sort=mostrecent&size=${size}&fields=titles.title,authors.full_name,authors.record,arxiv_eprints,earliest_date,abstracts.value&q=${encodeURIComponent(q)}`)).hits.hits.map(h => h.metadata).filter(m => okId(m.arxiv_eprints?.[0]?.value)).map(m => take(fromInspire(m)));
+const redo = () => { dirty.add('names'); if (here === 'names') { const s = scroller().scrollTop; paint(); scroller().scrollTop = s; } };
+async function reach() {
+  const want = names.filter(f => f.rec && !farOf.has(f.rec)).map(f => f.rec); if (reaching || !want.length) return; reaching = true; unreached = false;
+  for (let i = 0; i < want.length; i += 20) {
+    const some = want.slice(i, i + 20);
+    try { const ps = await papersBy(`(${some.map(r => 'authors.recid:' + r).join(' or ')}) and de >= ${plus(D.updated.slice(0, 10), -D.days)}`, 100); for (const r of some) farOf.set(r, ps.filter(p => p.a.includes(r))); }
+    catch { unreached = true; for (const r of some) farOf.set(r, []); }
+  }
+  reaching = false; redo();
+}
+async function before(f) { if (!f.rec || earlier.has(f.rec)) return; earlier.set(f.rec, null); try { earlier.set(f.rec, await papersBy('authors.recid:' + f.rec, 15)); } catch { earlier.set(f.rec, 'no'); } redo(); }
+
+// People worth following: your co-authors, and the authors of papers you liked or saved.
+let openS = false, moreS = false;
+function worth() {
+  const s = new Map(), add = (name, rec, x, why) => { const k = rec || flat(name); let q = s.get(k); if (!q) s.set(k, q = { name, rec, inst: '', x: 0, liked: 0, saved: 0, co: 0 }); q.x += x; if (why) q[why]++; };
+  for (const [n, rec, k] of D.co || []) { add(n, rec, 2 + k / 2); s.get(rec || flat(n)).co = k; }
+  for (const m of M.values()) { const p = known(m.id); if (!p || !(m.vote === 1 || (m.saved && m.vote !== -1)) || p.authors.length + (p.more || 0) > 12) continue; p.authors.forEach((a, i) => { const w = 1 / (1 + p.authors.length / 6); add(a, p.a?.[i] || 0, (m.vote === 1 ? 2.5 : 1.5) * w, m.vote === 1 ? 'liked' : 'saved'); }); }
+  const live = everyone(); return [...s.values()].filter(x => !agree(x.name, D.me || '-') && !names.some(f => x.rec && f.rec ? f.rec === x.rec : agree(f.name, x.name)) && !Store.get('pass|' + (x.rec || flat(x.name).slice(0, 80))) && flat(x.name).includes(' '))
+    .map(x => ({ ...x, n: live.get(x.rec || flat(x.name))?.n || 0 })).sort((a, b) => b.x + b.n / 4 - a.x - a.n / 4 || a.name.localeCompare(b.name));
+}
+function suggest() {
+  const l = worth(); if (!l.length) return null;
+  const d = el('details', 'fold'), show = moreS ? l.slice(0, 30) : l.slice(0, 5); d.open = openS || !names.length; d.append(el('summary', '', 'People you might follow')); d.ontoggle = () => { openS = d.open; };
+  const u = el('ul', 'folk'); for (const x of show) {
+    const li = el('li'), t = el('span', 'txt'), why = [x.co && `wrote ${count(x.co, 'paper')} with you`, x.liked && `on ${count(x.liked, 'paper')} you liked`, x.saved && `on ${count(x.saved, 'paper')} you saved`, x.n && `${x.n} new in the last ${D.days} days`].filter(Boolean).join(', ');
+    t.append(el('b', '', x.name), el('span', 'soft', why[0].toUpperCase() + why.slice(1)));
+    const a = btn('Follow', () => { const { c } = follow([x]); openS = true; change(c, `Following ${x.name}.`); }), b = btn('Not now', () => { openS = true; change({ ['pass|' + (x.rec || flat(x.name).slice(0, 80))]: 1 }, `${x.name} won’t be suggested again.`); }, 'plain');
+    a.setAttribute('aria-label', 'Follow ' + x.name); b.setAttribute('aria-label', 'Don’t suggest ' + x.name); li.append(t, b, a); u.append(li);
+  }
+  d.append(u); if (l.length > show.length && !moreS) { const b = btn(`Show ${Math.min(25, l.length - 5)} more`, () => { moreS = openS = true; drawNames(); }, 'plain'); d.append(b); } return d;
+}
+
+let whom = '', openQ = false;               // whose papers are showing, or everyone's
+function drawNames() {
+  $('copy').hidden = !names.length; const out = [], tips = suggest(); if (!names.some(f => f.k === whom)) whom = '';
+  if (!names.length) return $('names').replaceChildren(box('Add a name above, or press an author’s name on any open paper, and their new papers show up here.'), ...(tips ? [tips] : []));
+  const cut = plus(D.updated.slice(0, 10), -7), theirs = new Map(), all = new Map(); let away = 0;
+  for (const f of names) {
+    const got = []; for (const p of [...D.papers, ...(farOf.get(f.rec) || []).filter(p => !at.has(p.id))]) { const v = level(f, p); if (!v) continue; if (mark(p.id).hidden) { if (v === 2 && (!whom || whom === f.k)) away++; continue; } if (v === 2) got.push(p); if (!whom || whom === f.k) { let q = all.get(p.id); if (!q) all.set(p.id, q = { p, sure: [], maybe: [] }); (v === 2 ? q.sure : q.maybe).push(f.name); } }
+    theirs.set(f.k, got);
+  }
+  const chip = f => { const l = theirs.get(f.k), b = btn('', () => { whom = whom === f.k ? '' : f.k; drawNames(); refilter(); [...$('names').querySelectorAll('.whom button')].find(x => x.dataset.key === f.k)?.focus(); }); b.append(f.name); if (l.length) b.append(el('span', 'num', l.length)); b.dataset.key = f.k; press(b, whom === f.k); b.setAttribute('aria-label', `${f.name}, ${count(l.length, 'new paper')}`); return b; };
+  const last = f => theirs.get(f.k).reduce((m, p) => p.date > m ? p.date : m, ''), busy = names.filter(f => theirs.get(f.k).length).sort((a, b) => last(b).localeCompare(last(a)) || a.name.localeCompare(b.name)), quiet = names.filter(f => !theirs.get(f.k).length);
+  const row1 = el('div', 'picks whom'); row1.setAttribute('role', 'group'); row1.setAttribute('aria-label', 'Whose papers to show'); const every = btn('Everyone', () => { whom = ''; drawNames(); refilter(); }); every.dataset.key = 'all'; press(every, !whom); if (busy.length) row1.append(every, ...busy.map(chip)); if (busy.length) out.push(row1);
+  if (quiet.length) { const d = el('details', 'fold'), g = el('div', 'picks whom'); d.open = openQ || quiet.some(f => f.k === whom); d.ontoggle = () => { openQ = d.open; }; d.append(el('summary', '', `Nothing in the last ${D.days} days from ${busy.length ? count(quiet.length, 'other') : quiet.length === 1 ? quiet[0].name : quiet.length + ' names'}`)); g.append(...quiet.map(chip)); d.append(g); out.push(d); }
+  if (tips) out.push(tips);
+  const f = names.find(x => x.k === whom), order = l => l.sort((a, b) => b.p.date.localeCompare(a.p.date) || b.p.id.localeCompare(a.p.id)), rows1 = l => { const by = new Map(l.map(x => [x.p.id, x])); return list(l.map(x => x.p), p => { const x = by.get(p.id); return { note: [day(p.date), !f && 'by ' + and([...new Set(x.sure.length ? x.sure : x.maybe)])].filter(Boolean).join(', ') }; }); };
+  if (f) {
+    const s = el('div', 'card'), g = el('p', 'go'), a = el('a', '', f.rec ? 'INSPIRE profile' : 'Search all of arXiv'); a.href = f.rec ? 'https://inspirehep.net/authors/' + f.rec : 'https://arxiv.org/search/?searchtype=author&order=-announced_date_first&query=' + encodeURIComponent('"' + f.name.replace(/"/g, '') + '"');
+    s.append(el('h2', '', f.name), el('p', 'soft', f.rec ? f.inst || 'Matched to their INSPIRE profile' : 'Matched by name only, so papers by someone with the same name can show up.')); g.append(a);
+    if (!f.rec) g.append(btn('Find the right person', () => { $('who').value = f.name; $('who').focus(); lookUp(f.name); scroller().scrollTo(0, 0); }, 'plain'));
+    const b = btn('Stop following', () => change({ [f.k]: null }, `Stopped following ${f.name}.`), 'plain'); b.setAttribute('aria-label', 'Stop following ' + f.name); g.append(b); s.append(g); out.push(s);
+  }
+  const sure = order([...all.values()].filter(x => x.sure.length)), may = order([...all.values()].filter(x => !x.sure.length)), fresh = sure.filter(x => x.p.date >= cut), rest = sure.filter(x => x.p.date < cut);
+  if (fresh.length) out.push(el('h2', '', `Last 7 days (${fresh.length})`), rows1(fresh)); if (rest.length) out.push(el('h2', '', `${fresh.length ? 'Earlier in the last' : 'Last'} ${D.days} days (${rest.length})`), rows1(rest));
+  if (!sure.length) out.push(box(`Nothing in the last ${D.days} days${f ? ` from ${f.name}` : ''}.`));
+  if (away) out.push(el('p', 'soft lead', `${count(away, 'more is', 'more are')} in Hidden.`));
+  if (unreached) out.push(el('p', 'soft lead', 'INSPIRE can’t be reached just now, so papers outside your categories may be missing.'));
+  if (may.length) { const d = el('details', 'fold wide'); d.append(el('summary', '', `Could be someone else (${may.length})`), el('p', 'soft lead', 'These match by surname or initial only.'), rows1(may.slice(0, 40))); d.ontoggle = settle; out.push(d); }
+  if (f?.rec) { const l = earlier.get(f.rec), old = Array.isArray(l) ? l.filter(p => !all.has(p.id) && !mark(p.id).hidden) : []; if (old.length) out.push(el('h2', '', 'Before that'), list(old, p => ({ note: day(p.date) }))); else if (l === null) out.push(el('p', 'soft lead', 'Getting earlier papers from INSPIRE.')); before(f); }
+  $('names').replaceChildren(...out); reach();
+}
+$('copy').onclick = async () => { const u = location.href.split('#')[0] + '#add-names=' + encodeURIComponent(names.map(f => f.name + (f.rec ? '~' + f.rec + (f.inst ? '~' + f.inst : '') : '')).join('|')); try { await navigator.clipboard.writeText(u); say('Link copied.'); } catch { $('msg').textContent = 'Copy this link: ' + u; } };
 
 // ---------- Hidden ----------
 function drawHidden() {
@@ -357,8 +480,8 @@ async function find(p) {                      // three searches, each shown as s
   }).catch(() => show(1, null));
   (async () => {                               // the oldest ones come from what it cites
     const refs = [...new Set(((await ask(`arxiv/${p.id}?fields=references.record`)).metadata.references || []).map(x => x.record?.$ref.split('/').at(-1)).filter(Boolean))].slice(0, 240), set = [];
-    for (let i = 0; i < refs.length; i += 60) set.push(ask(`literature?size=60&fields=titles.title,authors.full_name,arxiv_eprints,earliest_date,abstracts.value&q=${encodeURIComponent(refs.slice(i, i + 60).map(x => 'recid:' + x).join(' or '))}`));
-    const ps = (await Promise.all(set)).flatMap(x => x.hits.hits).map(h => h.metadata).filter(m => okId(m.arxiv_eprints?.[0]?.value)).map(m => { const e = m.arxiv_eprints[0], a = (m.authors || []).map(x => turn(x.full_name)); return { id: e.value, title: tidyText(m.titles?.at(-1)?.title), authors: a.slice(0, 20), ...(a.length > 20 ? { more: a.length - 20 } : {}), cat: e.categories?.[0] || '', date: /^\d{4}-\d\d-\d\d$/.test(m.earliest_date) ? m.earliest_date : '', abstract: tidyText(m.abstracts?.[0]?.value), topic: '' }; });
+    for (let i = 0; i < refs.length; i += 60) set.push(ask(`literature?size=60&fields=titles.title,authors.full_name,authors.record,arxiv_eprints,earliest_date,abstracts.value&q=${encodeURIComponent(refs.slice(i, i + 60).map(x => 'recid:' + x).join(' or '))}`));
+    const ps = (await Promise.all(set)).flatMap(x => x.hits.hits).map(h => h.metadata).filter(m => okId(m.arxiv_eprints?.[0]?.value)).map(fromInspire);
     show(2, refs.length ? best6(ps.map(q => Rank.cosine(v, R.vector(q))), i => skip.has(ps[i].id) ? null : take(ps[i]), 0.15) : 'none');
   })().catch(() => show(2, null));
 }
@@ -525,7 +648,7 @@ function route() {
   if (location.hash.startsWith('#add-names=')) {
     let got = []; try { got = decodeURIComponent(location.hash.slice(11)).split('|').filter(Boolean).slice(0, 200); } catch {}
     history.replaceState(null, '', '#names');
-    if (got.length) $('msg').replaceChildren('This link holds: ' + got.join(', ') + '. ', btn(`Add ${count(got.length, 'name')}`, () => { $('msg').textContent = ''; const { n, c } = follow(got); n ? change(c, `Added ${count(n, 'name')}.`) : say('You already follow all of these.'); }, 'main'));
+    if (got.length) $('msg').replaceChildren('This link holds: ' + got.map(x => x.split('~')[0]).join(', ') + '. ', btn(`Add ${count(got.length, 'name')}`, () => { $('msg').textContent = ''; const { n, c } = follow(got); n ? change(c, `Added ${count(n, 'name')}.`) : say('You already follow all of these.'); }, 'main'));
   }
   let h = location.hash.slice(1); const cut = h.indexOf('/'), id = cut > 0 ? h.slice(cut + 1) : ''; if (cut > 0) h = h.slice(0, cut); const sync = h === 'sync'; if (sync) h = 'settings';
   if (h === 'saved' || h === 'groups' || h === 'map') { const v = h === 'saved' ? 'list' : h; if (v !== view) dirty.add('saved'); view = v; h = 'saved'; } here = V[h] ? h : 'for-you'; if (here === 'one-by-one') past = [];
@@ -534,6 +657,11 @@ function route() {
   asked = okId(id); if (asked) opened = id; else if (!split()) opened = null; if (here === 'one-by-one') dirty.add(here); paint(); if (sync) { $('sync').open = true; $('sync').scrollIntoView(); }
 }
 let last = ''; const place = () => location.hash.slice(1).split('/')[0]; addEventListener('hashchange', () => { const p = place(), moved = p !== last; route(); last = place(); if (moved && p !== 'sync') scroller().scrollTo(0, 0); });
+
+// ---------- light or dark ----------
+const looks = () => document.querySelectorAll('#look [data-mode]').forEach(b => press(b, b.dataset.mode === Mode.get()));
+document.querySelectorAll('#look [data-mode]').forEach(b => { b.onclick = () => { const m = b.dataset.mode; if (!Mode.set(m)) say('This browser won’t keep that after you close the page.'); document.querySelectorAll('#look [data-mode]').forEach(x => press(x, x === b)); }; });
+looks(); addEventListener('mode', looks);
 
 // ---------- backup ----------
 $('save').onclick = () => { download('paper-list-backup.json', Store.dump(), 'application/json'); say('Exported everything to paper-list-backup.json.'); };

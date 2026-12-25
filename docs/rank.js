@@ -35,7 +35,8 @@ function terms(p) {
 }
 const cosine = (a, b) => { if (a.size > b.size) [a, b] = [b, a]; let s = 0; for (const [t, x] of a) { const y = b.get(t); if (y) s += x * y; } return s; };
 
-const parts = n => { const m = /^([^,]+),(.*)$/.exec(n); return plain(m ? m[2] + ' ' + m[1] : String(n)).toLowerCase().replace(/[.\-\u2010-\u2015]/g, ' ').replace(/[^\p{L}\p{N}_' ]/gu, '').split(/\s+/).filter(Boolean); };
+const split = n => { const m = /^([^,]+),(.*)$/.exec(n); return plain(m ? m[2] + ' ' + m[1] : String(n)).toLowerCase().replace(/[.\-\u2010-\u2015]/g, ' ').replace(/[^\p{L}\p{N}_' ]/gu, '').split(/\s+/).filter(Boolean); };
+const memo = new Map(), parts = n => { let p = memo.get(n); if (!p) { if (memo.size > 60000) memo.clear(); memo.set(n, p = split(n)); } return [...p]; };
 // 2: the names agree. 1: they could agree (an initial, or a surname alone). 0: different.
 function same(a, b) {
   const x = parts(a), y = parts(b);

@@ -40,6 +40,9 @@ New papers of yours, and their co-authors, are picked up from INSPIRE.
 Reference lists count too. `cites.py` reads them from INSPIRE, and a paper that cites the same work as one of yours moves up by as much as 50 points. References that many recent papers share, or that have thousands of citations, count for little. A paper whose list has nothing in common with yours loses up to 40% of its score, and a paper that cites you is always listed. New papers usually have their list on INSPIRE within a day or two. Until then words alone decide, and the next run adds the list.
 The first run asks INSPIRE about 100 times, one request every few seconds, and later runs a handful of times. If INSPIRE is down, the page keeps the last citing papers and the references it has already read.
 
+## Names
+Papers by everyone you follow are in one list, newest first. While you type a name, the page suggests authors from the last 30 days and from INSPIRE's public author search. If you pick one, the page follows that person's INSPIRE profile, which tells people with the same name apart and also finds their papers outside your categories. A name added as typed is matched by its spelling alone, and you can match it to a profile later. The people suggested to you are your co-authors and the authors of papers you liked or saved. The search goes from your browser to INSPIRE, with the name you typed or the profile numbers of the people you follow.
+
 ## More like this
 The page compares a paper's words with the last 30 days and with an index of the older listings, `docs/older.json`, which each run builds with `older.mjs` and publishes without storing it here. It also asks INSPIRE for the works that paper cites, and shows the closest. That request goes straight from your browser to INSPIRE, only when you press the button or open an older paper.
 
