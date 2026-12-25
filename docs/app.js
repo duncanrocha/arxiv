@@ -67,7 +67,7 @@ function why(r) {
   return w;
 }
 // ---------- topics ----------
-const REST = { id: '', name: 'Everything else', color: '#d5d7de' };
+const REST = { id: '', name: 'Everything else', color: '#d9d3c4' };
 const topicOf = p => { const k = at.get(p.id)?.p.topic ?? p.topic, t = D?.topics?.find(x => x.id === k); return t ? { ...t, color: t.color || REST.color, own: !!t.color } : { ...REST, own: false }; };
 const inkOn = c => { const [r, g, b] = [1, 3, 5].map(i => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2); return 0.21 * r + 0.72 * g + 0.07 * b > 0.2 ? '#15151c' : '#ffffff'; };
 const tint = (e, t) => { e.style.setProperty('--c', t.color); e.style.setProperty('--on', inkOn(t.color)); return e; };
@@ -335,7 +335,7 @@ function people4(typed, far = []) {           // the closest people to what was 
   const l = [...all.values()].filter(x => x.rec || !known1.has(flat(x.name))).map(x => [good(x), x]).sort((a, b) => b[0] - a[0] || a[1].name.localeCompare(b[1].name)), some = l.filter(x => x[0] > 0);
   return (some.length > 2 ? some : l).slice(0, 8).map(x => x[1]);
 }
-const about = x => [x.inst, x.cats?.length && x.cats.slice(0, 3).join(', '), x.co && 'past co-author', x.n && `${count(x.n, 'paper')} in the last ${D.days} days`].filter(Boolean).join(', ');
+const about = x => [x.inst, x.cats?.length && x.cats.slice(0, 3).join(', '), x.co && 'past co-author', x.n && count(x.n, 'new paper')].filter(Boolean).join(', ');
 let options = [], mark1 = -1, wait1, turn1 = 0;
 function offer(l, note = '') {
   options = l; mark1 = -1; const u = $('found'), i = $('who');
