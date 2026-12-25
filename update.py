@@ -188,7 +188,7 @@ def who(people, paper):
 
 
 # ---------- ranking ----------
-STOP = set("""a about above across after against all allow allowing almost along also although among an analysis and any approach approximately
+STOP = set("""a about machine learning additional searching motivating above across after against all allow allowing almost along also although among an analysis and any approach approximately
 are arise around as associated at based be because become been before being below best between beyond both but by calculate calculation can case cases
 certain compare compared comparison complementary compute conclude consider considered considering consistent contribution contributions could corresponding
 current currently data demonstrate depend dependence derive derived describe described description detail determine develop different discuss discussion do does due
@@ -268,7 +268,7 @@ def rank(papers, prof, extra=(), areas=AREAS):
     df = collections.Counter(t for c in ct + cm for t in c)
     # Rare words count for more, and so do words that run through several of your papers.
     yours = collections.Counter(t for c in cm for t in c)
-    idf = {t: math.log((n + 1) / (k + 0.5)) * (1 + 0.15 * math.log(yours[t] or 1)) for t, k in df.items()}
+    idf = {t: math.log((n + 1) / (k + 0.5)) * (1 + 0.25 * math.log(yours[t] or 1)) for t, k in df.items()}
     unseen = math.log((n + 1) / 0.5)
     vt, vm = [vector(c, idf, unseen) for c in ct], [vector(c, idf, unseen) for c in cm]
 

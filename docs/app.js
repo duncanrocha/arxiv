@@ -5,7 +5,7 @@ const el = (t, c, x) => { const e = document.createElement(t); if (c) e.classNam
 const okId = i => /^(\d{4}\.\d{4,5}|[a-z-]+(\.[A-Z]{2})?\/\d{7})$/.test(i || '');
 const link = (id, x) => { if (!okId(id)) return el('span', '', x); const a = el('a', '', x); a.href = 'https://arxiv.org/abs/' + id; return a; };
 const box = t => { const b = el('div', 'empty'); b.append(el('p', '', t)); return b; };
-const math = e => window.renderMathInElement?.(e, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+const math = e => window.renderMathInElement?.(e, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }], throwOnError: false });
 let D = null, only = 'all', names = [], store = true;
 
 // ---------- names ----------
