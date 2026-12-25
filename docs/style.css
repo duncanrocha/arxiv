@@ -71,7 +71,7 @@ footer{color:var(--soft);font-size:13px;padding:26px 16px 28px}
 /* the open paper */
 #sheet>*,#one>*{margin:0 20px 18px}
 #sheet .head,#one .head{background:var(--c);color:var(--on);border-radius:18px;padding:16px 20px 18px;margin:0 12px 18px;display:block}
-.head a{color:inherit}.over{display:flex;justify-content:space-between;gap:16px;font-size:14.5px;font-weight:600}
+.head a{color:inherit}.kind{display:flex;justify-content:space-between;gap:16px;font-size:14.5px;font-weight:600}
 #sheet .head h2,#one .head h2{font-size:clamp(23px,2.3vw,29px);line-height:1.18;font-weight:700;letter-spacing:-.018em;margin:9px 0 10px;color:inherit;overflow-wrap:break-word}.head h2 a{text-decoration:none}.head h2 a:hover{text-decoration:underline;text-decoration-thickness:2px}
 .head p{font-size:14.5px}.go{display:flex;gap:22px;margin-top:6px}.go a{font-weight:600;min-height:32px;display:flex;align-items:center}
 .abs{font-size:16.5px;line-height:1.58;max-width:68ch;overflow-wrap:break-word}

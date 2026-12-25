@@ -103,7 +103,7 @@ function people(p) {
   return s;
 }
 function sheet(p, o = {}) {
-  const r = at.get(p.id), m = mark(p.id), t = topicOf(p), h = tint(el('header', 'head'), t), top = el('p', 'over'), ti = el(o.h || 'h2'), out = [];
+  const r = at.get(p.id), m = mark(p.id), t = topicOf(p), h = tint(el('header', 'head'), t), top = el('p', 'kind'), ti = el(o.h || 'h2'), out = [];
   top.append(el('span', '', t.name)); if (r) top.append(el('span', '', `Score ${Math.round(r.order * 100)}`)); ti.append(link(p.id, p.title));
   const meta = el('p', '', [p.cat, p.id, p.date && 'submitted ' + day(p.date), p.seen && p.seen === D.updated.slice(0, 10) && 'new today'].filter(Boolean).join(', ')); h.append(top, ti, meta);
   const go = el('p', 'go'), a = link(p.id, 'Open on arXiv'), pdf = el('a', '', 'PDF'); go.append(a); if (okId(p.id)) { pdf.href = 'https://arxiv.org/pdf/' + p.id; go.append(pdf); } h.append(go); out.push(h);
