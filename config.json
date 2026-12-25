@@ -4,5 +4,6 @@
   "days": 30,
   "keep_ranked": 150,
   "extra_topics": [],
-  "extra_collaborators": []
+  "extra_collaborators": [],
+  "coauthor_areas": ["hep-", "astro-ph", "gr-qc", "nucl-", "physics.ins-det"]
 }

@@ -207,7 +207,7 @@ subsequently such sufficiently suggest suggests suitable system systems take tak
 there thereby therefore these they this those though three through throughout thus to together toward towards two type typical under understand understanding unique
 unlike until up upcoming upon use used useful using value values various very via viable was way we well were what when where whereas whether which while who whose wide will
 with within without work would yet yield yields you your arxiv abstract parameter parameters space mass masses energy coupling couplings interaction interactions
-body final pair pairs field fields light close variety addition help helps experiment experiments experimental particle particles search searches constraint constraints limit limits bound bounds probe probes probing sensitivity detection
+big down rely start starting real acquire target targets body final pair pairs field fields light close variety addition help helps experiment experiments experimental particle particles search searches constraint constraints limit limits bound bounds probe probes probing sensitivity detection
 detector detectors signal signals background backgrounds gev mev tev kev times sim rm cal mathrm mathcal text left right frac sqrt""".split())
 SHORT = {"dm": "dark matter", "wimp": "wimp", "alp": "axion", "alps": "axion", "axions": "axion", "eft": "effective field theory", "smeft": "effective field theory",
          "gw": "gravitational wave", "gws": "gravitational wave", "pbh": "primordial black hole", "pbhs": "primordial black hole",
@@ -258,14 +258,17 @@ def cosine(a, b):
     return sum(x * b[t] for t, x in a.items() if t in b)
 
 
-def rank(papers, prof, extra=()):
+AREAS = ("hep-", "astro-ph", "gr-qc", "nucl-", "physics.ins-det")
+
+
+def rank(papers, prof, extra=(), areas=AREAS):
     mine = [dict(p) for p in prof["papers"]] + [dict(id="", title=t, abstract=t, authors=[]) for t in extra]
     ct, cm = [terms(p) for p in papers], [terms(p) for p in mine]
     n = len(ct) + len(cm)
     df = collections.Counter(t for c in ct + cm for t in c)
     # Rare words count for more, and so do words that run through several of your papers.
     yours = collections.Counter(t for c in cm for t in c)
-    idf = {t: math.log((n + 1) / (k + 0.5)) * (1 + 0.4 * math.log(yours[t] or 1)) for t, k in df.items()}
+    idf = {t: math.log((n + 1) / (k + 0.5)) * (1 + 0.15 * math.log(yours[t] or 1)) for t, k in df.items()}
     unseen = math.log((n + 1) / 0.5)
     vt, vm = [vector(c, idf, unseen) for c in ct], [vector(c, idf, unseen) for c in cm]
 
@@ -280,7 +283,9 @@ def rank(papers, prof, extra=()):
         sims = [cosine(v, m) for m in vm]
         s = closeness(sims) / yard
         p["score"] = round(s, 3)
-        p["collab"] = [a for a in p["authors"] if any(same(n, a) == 2 for n in people)]
+        # Other fields have namesakes, so a co-author counts only in the areas you list.
+        near_field = p["cat"].startswith(tuple(areas))
+        p["collab"] = [a for a in p["authors"] if near_field and any(same(n, a) == 2 for n in people)]
         order = sorted(range(len(sims)), key=lambda i: -sims[i])[:1]
         p["near"] = [mine[i]["id"] or mine[i]["title"] for i in order if sims[i] > 0]
         shared = collections.Counter()
@@ -314,7 +319,7 @@ def build(papers, prof, cfg, old, source, now):
     first = {p["id"]: p.get("seen") for p in (old or {}).get("papers", [])}
     today = now.date().isoformat()
     papers = [p for p in papers if not any(same(prof["me"], a) == 2 for a in p["authors"])]   # not your own
-    ranked = rank(papers, prof, cfg.get("extra_topics", []))
+    ranked = rank(papers, prof, cfg.get("extra_topics", []), cfg.get("coauthor_areas") or AREAS)
     out = []
     for n, p in enumerate(ranked):
         q = dict(id=p["id"], title=p["title"], authors=p["authors"][:60], cat=p["cat"], date=p["date"],

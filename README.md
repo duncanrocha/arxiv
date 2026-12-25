@@ -31,6 +31,7 @@ In `config.json`:
 - `categories`: arXiv categories to read
 - `extra_topics`: phrases to rank for as if they were a paper of yours, such as "neutrino dipole portal"
 - `extra_collaborators`: more names to treat as co-authors
+- `coauthor_areas`: fields where a co-author's name counts, because other fields have people with the same names
 - `inspire_author`: the INSPIRE profile to follow
 
 Everything in the repository is public, including your co-author list. The names you add on the page are not: they stay in your browser.
