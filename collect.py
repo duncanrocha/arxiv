@@ -6,12 +6,12 @@ def get(u):
         t = time.time()
         with urllib.request.urlopen(urllib.request.Request(B + u, headers={"User-Agent": "personal-paper-list/1.0"}), timeout=60) as r:
             d = json.load(r); return d, round(time.time() - t, 2), r.headers.get("Access-Control-Allow-Origin")
-    except urllib.error.HTTPError as e: return dict(error=e.code, body=e.read()[:300].decode()), 0, 0
+    except Exception as e: return dict(error=getattr(e, "code", 0) or repr(e), body=(e.read()[:300].decode() if hasattr(e, "read") else "")), 0, 0
 out = {}
 for q in ["pospelov", "maxim posp", "authorautocomplete:maxim posp", "authorautocomplete:posp", "wang", "isaac wang", "Isaac R. Wang", "name:pospelov", "müller t", "leane", "rebecca le", "witten"]:
     for f in ["&fields=name,positions,arxiv_categories,control_number,ids", ""][:1 if q != "pospelov" else 2]:
         d, t, c = get("authors?size=8&q=" + urllib.parse.quote(q) + f); out[q + ("" if f else " FULL")] = d
-        print("Q", q, t, c, len(json.dumps(d)), d.get("error"), [(h["metadata"].get("name", {}).get("preferred_name") or h["metadata"].get("name", {}).get("value"), [p.get("institution") for p in h["metadata"].get("positions", [])[:1]], h["metadata"].get("arxiv_categories")) for h in d.get("hits", {}).get("hits", [])], flush=True)
+        print("Q", q, t, c, len(json.dumps(d)), d.get("error"), [((h["metadata"].get("name") or {}).get("preferred_name") or (h["metadata"].get("name") or {}).get("value"), [p.get("institution") for p in (h["metadata"].get("positions") or [])[:1]], h["metadata"].get("arxiv_categories")) for h in d.get("hits", {}).get("hits", [])] if "error" not in d else d.get("body"), flush=True)
 P = json.load(open("docs/papers.json"))["papers"]
 by = {}
 for day in ("2026-12-24", "2026-12-23", "2026-12-21", "2026-12-17", "2026-12-10", "2026-11-30"):
