@@ -5,6 +5,7 @@ No AI service is used. Only the Python standard library is needed.
 """
 import datetime as dt, html, json, os, re, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
+import topics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://export.arxiv.org/api/query"
@@ -200,12 +201,12 @@ def save_papers(papers, prof, cfg, old, source, now):
     """docs/papers.json: everything the page needs to rank by itself. One paper to a line keeps the git history small."""
     first = {p["id"]: p.get("seen", "") for p in (old or {}).get("papers", [])}
     today = now.date().isoformat()
-    rows = []
+    rows, book = [], topics.load()
     for p in sorted(papers, key=lambda p: p["id"]):
         if any(same(prof["me"], a) == 2 for a in p["authors"]):      # not your own
             continue
         q = dict(id=p["id"], title=p["title"], authors=p["authors"][:60], cat=p["cat"], date=p["date"],
-                 seen=first.get(p["id"], today) if first else "", abstract=p["abstract"])
+                 seen=first.get(p["id"], today) if first else "", topic=topics.sort(p, book), abstract=p["abstract"])
         if len(p["authors"]) > 60:
             late = [a for a in p["authors"][60:] if any(same(n, a) == 2 for n in coauthors(prof))]
             q["authors"] += late
@@ -213,6 +214,7 @@ def save_papers(papers, prof, cfg, old, source, now):
         rows.append(q)
     head = dict(updated=now.isoformat(timespec="minutes"), source=source, days=cfg["days"], categories=cfg["categories"],
                 areas=cfg.get("coauthor_areas") or list(AREAS), coauthors=coauthors(prof),
+                topics=[dict(id=t["id"], name=t["name"], color=t.get("color", "")) for t in book["topics"]],
                 mine=[dict(id=p["id"], title=p["title"], abstract=p["abstract"]) for p in prof["papers"]]
                 + [dict(id="", title=t, abstract=t) for t in cfg.get("extra_topics", [])])
     dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))

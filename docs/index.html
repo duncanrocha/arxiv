@@ -1,29 +1,29 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Duncan's paper list</title>
+<title>Duncan's papers</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=11">
 </head><body>
-<header><div class="in">
-<h1>Duncan's paper list</h1>
-<p id="stamp">Loading your list</p>
-<p id="synced" hidden><span></span> <a href="#sync">Set up</a></p>
-<nav aria-label="Views"><a href="#for-you" id="t1">For you</a><a href="#saved" id="t2">Saved</a><a href="#names" id="t3"><span>Names<span class="wide"> I follow</span></span></a><a href="#hidden" id="t4">Hidden</a></nav>
-</div></header>
-<main class="in">
+<header id="top">
+<div class="brand"><h1>Duncan's papers</h1><p><span id="stamp">Loading your list</span> <span id="synced" hidden><span></span> <a href="#sync">Set up</a></span></p></div>
+<nav aria-label="Views"><a href="#for-you" id="t1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg><span class="lab">For you</span></a><a href="#saved" id="t2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg><span class="lab">Saved</span></a><a href="#names" id="t3"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c1-4 4-6 8-6s7 2 8 6"/></svg><span class="lab">Names</span></a><a href="#hidden" id="t4"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12c2-4 5-6 8-6s6 2 8 6c-2 4-5 6-8 6s-6-2-8-6zM5 20L19 4"/></svg><span class="lab">Hidden</span></a></nav>
+<a href="#settings" id="t7"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 7a2 2 0 104 0 2 2 0 10-4 0M7 17a2 2 0 104 0 2 2 0 10-4 0"/></svg><span class="lab">Settings</span></a>
+</header>
+<div id="topics" role="group" aria-label="Topics"></div>
+<main id="main">
+<div id="col">
 <p class="warn" id="warn" role="status" hidden></p>
 <p class="warn" id="trouble" role="status" hidden></p>
 
 <section id="v1" aria-labelledby="t1">
 <div class="bar" id="bar">
 <button class="main" id="go">Review one at a time</button>
-<button id="f-all" aria-pressed="true">All</button>
+<label for="span"><span class="sr">Period</span><select id="span"><option value="3">Last 3 days</option><option value="7" selected>Last 7 days</option><option value="14">Last 14 days</option><option value="30">Last 30 days</option></select></label>
+<label for="cat"><span class="sr">Category</span><select id="cat"><option value="">All categories</option></select></label>
 <button id="f-co" aria-pressed="false">Past co-authors</button>
-<label for="cat">Category <select id="cat"><option value="">All</option></select></label>
-<label for="span">Last <select id="span"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
 </div>
 <details id="tune"><summary>Topics to boost or mute<span id="tuned" class="soft"></span></summary>
 <div class="two">
@@ -32,10 +32,6 @@
 </div>
 <p class="soft">A phrase counts when it appears in the title or abstract. Muted papers wait in the Hidden tab.</p></details>
 <div id="list"></div>
-<details id="basis"><summary>What the ranking is based on</summary>
-<p>Each new paper's title and abstract are compared with yours, word by word. Papers you like count almost as much as your own, so similar ones move up. Papers you dislike push similar ones down. Papers by past co-authors, and topics you boost, move up too. A score of 100 means as close to one of your papers as your own papers typically are to each other.</p>
-<p>Your papers on INSPIRE</p><ul id="mine"></ul>
-<p>Past co-authors</p><ul id="cos" class="cols"></ul></details>
 </section>
 
 <section id="v5" aria-label="Review one at a time" hidden>
@@ -65,7 +61,7 @@
 <input id="who" autocomplete="off" maxlength="80" placeholder="First and last name"><button class="main">Follow</button></form>
 <p class="msg" id="msg" role="status"></p>
 <div id="names"></div>
-<p style="margin-top:30px"><button id="copy">Copy link with my names</button></p>
+<p class="after"><button id="copy">Copy link with my names</button></p>
 </section>
 
 <section id="v4" aria-labelledby="t4" hidden>
@@ -76,6 +72,8 @@
 <div id="hidden"></div>
 </section>
 
+<section id="v7" aria-labelledby="t7" hidden>
+<h2>Settings</h2>
 <details id="sync"><summary>Sync across devices</summary>
 <div id="sync-on" hidden>
 <p id="sync-text"></p>
@@ -98,8 +96,22 @@
 <p>Your likes, saved and hidden papers, folders, notes, topics and names are kept in this browser, for this web address only, unless you sync them. An export holds all of it except the sync key. Importing adds to what's there, and the latest change to anything wins.</p>
 <div class="bar"><button id="save">Export everything</button><button id="load">Import</button></div>
 <input type="file" id="file" accept=".json,.txt,application/json,text/plain" aria-label="Backup file to import" hidden></details>
+<details id="basis"><summary>What the ranking is based on</summary>
+<p>Each new paper's title and abstract are compared with yours, word by word. Papers you like count almost as much as your own, so similar ones move up. Papers you dislike push similar ones down. Papers by past co-authors, and topics you boost, move up too. A score of 100 means as close to one of your papers as your own papers typically are to each other.</p>
+<p>Your papers on INSPIRE</p><ul id="mine"></ul>
+<p>Past co-authors</p><ul id="cos" class="cols"></ul></details>
+<details><summary>How papers get their colors</summary>
+<p>Each paper goes to the topic whose words it uses most, in the title above all. The topics and their words are in the file topics.json in the repository, and you can edit them there. It's a rough sort, so a paper about two topics lands in only one.</p></details>
+</section>
+<footer>Titles, authors and abstracts come from arXiv. This page isn't run or endorsed by arXiv.</footer>
+</div>
+<div id="shade"></div>
+<aside id="pane" aria-label="Open paper" hidden>
+<div id="where"><button id="shut"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Back</button><span id="pos" class="soft"></span><span class="ends"><button id="prev" aria-label="Previous paper"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button><button id="next" aria-label="Next paper"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></span></div>
+<div id="sheet" tabindex="-1"></div>
+<div id="do"></div>
+</aside>
 </main>
-<footer class="in">Titles, authors and abstracts come from arXiv. This page isn't run or endorsed by arXiv.</footer>
 <div id="toast" role="status" hidden></div>
-<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=10"></script><script src="store.js?v=10"></script><script src="sync.js?v=10"></script><script src="app.js?v=10"></script>
+<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=11"></script><script src="store.js?v=11"></script><script src="sync.js?v=11"></script><script src="app.js?v=11"></script>
 </body></html>

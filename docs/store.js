@@ -17,7 +17,7 @@ function clean(d) {                    // take in only what fits, whatever the f
   for (const [k, r] of Object.entries(d?.f || {})) if (okKey.test(k) && Array.isArray(r) && okVal(r[0]) && Number.isFinite(r[1])) out.f[k] = [r[0], Math.min(r[1], top)];
   for (const [id, m] of Object.entries(d?.p || {})) if (/^[\w.\-\/]{4,40}$/.test(id) && m && typeof m === 'object') {
     const q = { title: text(m.title, 1000), authors: (Array.isArray(m.authors) ? m.authors : []).slice(0, 60).map(a => text(a, 120)), cat: text(m.cat, 30), date: /^\d{4}-\d\d-\d\d$/.test(m.date) ? m.date : '' };
-    if (m.more > 0) q.more = Math.floor(m.more); if (m.abstract) q.abstract = text(m.abstract, 8000);
+    if (m.more > 0) q.more = Math.floor(m.more); if (/^[a-z]{2,20}$/.test(m.topic)) q.topic = m.topic; if (m.abstract) q.abstract = text(m.abstract, 8000);
     if (q.title) out.p[id] = q;
   }
   return out;
@@ -33,7 +33,7 @@ const read = () => { try { return clean(JSON.parse(localStorage.getItem(KEY) || 
 // One text for one state: sorted, one fact to a line, and only the papers that still carry a mark.
 function tidy(d) {
   const f = Object.keys(d.f).sort(), live = new Set(); for (const k of f) if (d.f[k][0] !== null && k.startsWith('p|')) live.add(k.split('|')[1]);
-  const line = (k, v) => JSON.stringify(k) + ':' + JSON.stringify(v), paper = m => ({ title: m.title, authors: m.authors, cat: m.cat, date: m.date, ...(m.more ? { more: m.more } : {}), ...(m.abstract ? { abstract: m.abstract } : {}) });
+  const line = (k, v) => JSON.stringify(k) + ':' + JSON.stringify(v), paper = m => ({ title: m.title, authors: m.authors, cat: m.cat, date: m.date, ...(m.more ? { more: m.more } : {}), ...(m.topic ? { topic: m.topic } : {}), ...(m.abstract ? { abstract: m.abstract } : {}) });
   return '{"kind":"paper-list","v":1,"f":{\n' + f.map(k => line(k, d.f[k])).join(',\n') + '\n},"p":{\n' + [...live].sort().filter(id => d.p[id]).map(id => line(id, paper(d.p[id]))).join(',\n') + '\n}}\n';
 }
 function save() {
@@ -46,7 +46,7 @@ const get = k => S.f[k]?.[0] ?? null;
 function set(changes, ...papers) {
   const before = {}; last = Math.max(Date.now(), last + 1);
   for (const p of papers) { const full = [changes[`p|${p.id}|vote`], changes[`p|${p.id}|saved`]].some(Boolean) || S.p[p.id]?.abstract, m = { title: p.title, authors: p.authors.slice(0, 30), cat: p.cat, date: p.date };
-    const more = p.authors.length - m.authors.length + (p.more || 0); if (more) m.more = more; if (full && p.abstract) m.abstract = p.abstract; if (!S.p[p.id] || m.abstract) S.p[p.id] = m; }
+    const more = p.authors.length - m.authors.length + (p.more || 0); if (more) m.more = more; if (p.topic) m.topic = p.topic; if (full && p.abstract) m.abstract = p.abstract; if (!S.p[p.id] || m.abstract) S.p[p.id] = m; }
   for (const [k, v] of Object.entries(changes)) { before[k] = get(k); S.f[k] = [v, last]; }
   save(); tell(false);
   return () => { set(before); };
