@@ -136,7 +136,7 @@ function act(what) {
   const p = now && at.get(now)?.p; if (!p) return; now = null;
   const f = { [K(p, 'hidden')]: 1 }, t = { skip: 'Skipped.', like: 'Liked.', save: 'Saved.', dislike: 'Disliked.' }[what];
   if (what === 'like') f[K(p, 'vote')] = 1; if (what === 'dislike') f[K(p, 'vote')] = -1; if (what === 'save') f[K(p, 'saved')] = 1;
-  past.push({ id: p.id, undo: change(f, t, [p]) }); $('toast').querySelector('button')?.remove();   // Undo is on the page already
+  past.push({ id: p.id, undo: change(f, t, [p]) }); $('back').disabled = false; $('toast').querySelector('button')?.remove();   // Undo is on the page already
   if ($('one').getBoundingClientRect().top < 0) $('v5').scrollIntoView();
 }
 $('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) act(b.dataset.do); });
