@@ -131,7 +131,7 @@ def fetch(cfg, people, today):
         for k in range(0, len(ascii_names), 12):
             q = " OR ".join(f'au:"{n}"' for n in ascii_names[k:k + 12])
             for p in search(f"({q}) AND {window}"):
-                if who(people, p):
+                if any(same(n, x) == 2 for n in people for x in p["authors"]):
                     papers.setdefault(p["id"], p)
     except Exception as e:
         print("Co-author search skipped:", e, file=sys.stderr)

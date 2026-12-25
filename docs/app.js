@@ -337,38 +337,41 @@ async function abstract(p) {
   if (p.abstract) return p.abstract; const q = extra.get(p.id); if (q?.abstract) return q.abstract; if (!okId(p.id)) return '';
   try { const m = (await ask(`arxiv/${p.id}?fields=abstracts.value`)).metadata, t = tidyText(m.abstracts?.[0]?.value); if (t) extra.set(p.id, { ...p, abstract: t }); return t; } catch { return ''; }
 }
-let OLD = null; const near = new Map(), asking = new Set();      // the index of older papers; what was found for each paper
+let OLD = null; const near = new Map();      // the index of older papers; what was found for each paper
 async function older() {
   if (OLD) return OLD; const r = await fetch('older.json', { cache: 'no-cache' }); if (!r.ok) throw r.status; const d = await r.json(), at1 = new Map(d.terms.map((t, i) => [t, i]));
   const post = new Map(); d.papers.forEach((p, i) => { for (let k = 0; k < p[7].length; k += 2) { let l = post.get(p[7][k]); if (!l) post.set(p[7][k], l = []); l.push(i, p[7][k + 1]); } });
   return OLD = { ...d, at: at1, post };
 }
 const best6 = (s, get, min = 0.3) => [...s].map((x, i) => [x / R.yard, i]).filter(x => x[0] >= min).sort((a, b) => b[0] - a[0]).slice(0, 24).map(([x, i]) => [x, get(i)]).filter(x => x[1]).slice(0, 6);
-async function find(p) {                      // [title, note, papers with how close they are]
-  const full = { ...p, abstract: await abstract(p) }, v = R.vector(full), out = [], skip = new Set([p.id]);
-  const fresh = best6(R.against(v), i => skip.has(D.papers[i].id) ? null : D.papers[i]); out.push([`Last ${D.days} days`, fresh]);
-  try {
-    const o = await older(), s = new Float64Array(o.papers.length); let size = 0; const w = [];
+async function find(p) {                      // three searches, each shown as soon as it answers
+  const out = [[`Last ${D.days} days`, 'wait'], ['Earlier, from the listings kept here', 'wait'], ['Works it cites, closest first', 'wait']], skip = new Set([p.id]); near.set(p.id, out);
+  const show = (i, l) => { out[i][1] = l; if (near.get(p.id) === out) document.querySelectorAll('.alike').forEach(s => { if (s.dataset.id === p.id) s.replaceWith(math(alike(p))); }); };
+  const full = { ...p, abstract: await abstract(p) }, v = R.vector(full);
+  show(0, best6(R.against(v), i => skip.has(D.papers[i].id) ? null : D.papers[i]));
+  older().then(o => {
+    const s = new Float64Array(o.papers.length), w = []; let size = 0;
     for (const [t, n] of Rank.terms(full)) { const k = o.at.get(t), x = (1 + Math.log(n)) * (k === undefined ? 9 : o.idf[k] / 100) * (t.includes(' ') ? 1.3 : 1); size += x * x; if (k !== undefined) w.push([k, x]); }
     size = Math.sqrt(size) || 1; for (const [k, x] of w) { const l = o.post.get(k); if (l) for (let i = 0; i < l.length; i += 2) s[l[i]] += x / size * l[i + 1] / 1000; }
-    out.push(['Earlier, from the listings kept here', best6(s, i => { const [id, title, au, more, cat, date, k] = o.papers[i]; return skip.has(id) ? null : take({ id, title, authors: au.split('; '), ...(more ? { more } : {}), cat, date, topic: D.topics[k]?.id || '' }); })]);
-  } catch { out.push(['Earlier, from the listings kept here', null]); }
-  try {                                        // what it cites, closest first: this is where the oldest ones come from
-    const refs = [...new Set(((await ask(`arxiv/${p.id}?fields=references.record`)).metadata.references || []).map(x => x.record?.$ref.split('/').at(-1)).filter(Boolean))].slice(0, 240), got = [];
-    for (let i = 0; i < refs.length; i += 60) got.push(...(await ask(`literature?size=60&fields=titles.title,authors.full_name,arxiv_eprints,earliest_date,abstracts.value&q=${encodeURIComponent(refs.slice(i, i + 60).map(x => 'recid:' + x).join(' or '))}`)).hits.hits);
-    const ps = got.map(h => h.metadata).filter(m => okId(m.arxiv_eprints?.[0]?.value)).map(m => { const e = m.arxiv_eprints[0], a = (m.authors || []).map(x => turn(x.full_name)); return { id: e.value, title: tidyText(m.titles?.at(-1)?.title), authors: a.slice(0, 20), ...(a.length > 20 ? { more: a.length - 20 } : {}), cat: e.categories?.[0] || '', date: /^\d{4}-\d\d-\d\d$/.test(m.earliest_date) ? m.earliest_date : '', abstract: tidyText(m.abstracts?.[0]?.value), topic: '' }; });
-    out.push(['Works it cites, closest first', refs.length ? best6(ps.map(q => Rank.cosine(v, R.vector(q))), i => skip.has(ps[i].id) ? null : take(ps[i]), 0.15) : 'none']);
-  } catch { out.push(['Works it cites, closest first', null]); }
-  return out;
+    show(1, best6(s, i => { const [id, title, au, more, cat, date, k] = o.papers[i]; return skip.has(id) ? null : take({ id, title, authors: au.split('; '), ...(more ? { more } : {}), cat, date, topic: D.topics[k]?.id || '' }); }));
+  }).catch(() => show(1, null));
+  (async () => {                               // the oldest ones come from what it cites
+    const refs = [...new Set(((await ask(`arxiv/${p.id}?fields=references.record`)).metadata.references || []).map(x => x.record?.$ref.split('/').at(-1)).filter(Boolean))].slice(0, 240), set = [];
+    for (let i = 0; i < refs.length; i += 60) set.push(ask(`literature?size=60&fields=titles.title,authors.full_name,arxiv_eprints,earliest_date,abstracts.value&q=${encodeURIComponent(refs.slice(i, i + 60).map(x => 'recid:' + x).join(' or '))}`));
+    const ps = (await Promise.all(set)).flatMap(x => x.hits.hits).map(h => h.metadata).filter(m => okId(m.arxiv_eprints?.[0]?.value)).map(m => { const e = m.arxiv_eprints[0], a = (m.authors || []).map(x => turn(x.full_name)); return { id: e.value, title: tidyText(m.titles?.at(-1)?.title), authors: a.slice(0, 20), ...(a.length > 20 ? { more: a.length - 20 } : {}), cat: e.categories?.[0] || '', date: /^\d{4}-\d\d-\d\d$/.test(m.earliest_date) ? m.earliest_date : '', abstract: tidyText(m.abstracts?.[0]?.value), topic: '' }; });
+    show(2, refs.length ? best6(ps.map(q => Rank.cosine(v, R.vector(q))), i => skip.has(ps[i].id) ? null : take(ps[i]), 0.15) : 'none');
+  })().catch(() => show(2, null));
 }
 function alike(p) {
-  const s = el('div', 'alike'), done = near.get(p.id);
-  if (!done) { const b = btn(asking.has(p.id) ? 'Looking for papers like this' : 'More like this', async () => { if (asking.has(p.id)) return; asking.add(p.id); drawPane(); try { near.set(p.id, await find(p)); } catch (e) { console.error(e); say('That didn’t work. Try again in a moment.'); } asking.delete(p.id); if (opened === p.id) { drawPane(); $('sheet').querySelector('.alike')?.scrollIntoView({ block: 'start' }); } }); b.disabled = asking.has(p.id); b.dataset.key = p.id + '|alike'; s.append(b); return s; }
+  const s = el('div', 'alike'), done = near.get(p.id); s.dataset.id = p.id;
+  const go = t => { const b = btn(t, () => { find(p).catch(e => { console.error(e); near.delete(p.id); say('That didn’t work. Try again in a moment.'); }); $('sheet').querySelector('.alike').replaceWith(alike(p)); $('sheet').scrollTop = $('sheet').querySelector('.alike').offsetTop - 8; }); b.dataset.key = p.id + '|alike'; return b; };
+  if (!done) { s.append(go('More like this')); return s; }
   s.append(el('h3', '', 'More like this'), el('p', 'soft', 'The number is how close a paper’s words are to this one’s.'));
   for (const [t, l] of done) {
-    s.append(el('h4', '', t)); if (l === null) s.append(el('p', 'soft', 'This couldn’t be loaded just now.')); else if (l === 'none') s.append(el('p', 'soft', 'INSPIRE doesn’t have its reference list yet.')); else if (!l.length) s.append(el('p', 'soft', 'Nothing close enough.'));
-    else { const u = el('ul', 'rows'); for (const [x, q] of l) u.append(row(known(q.id) || q, { tile: Math.round(100 * x), nest: true, note: q.date ? day(q.date) : '' })); s.append(u); }
+    s.append(el('h4', '', t)); const no = l === 'wait' ? 'Looking.' : l === null ? 'This couldn’t be loaded just now.' : l === 'none' ? 'INSPIRE doesn’t have its reference list yet.' : !l.length ? 'Nothing close enough.' : '';
+    if (no) s.append(el('p', 'soft', no)); else { const u = el('ul', 'rows'); for (const [x, q] of l) u.append(row(known(q.id) || q, { tile: Math.round(100 * x), nest: true, note: q.date ? day(q.date) : '' })); s.append(u); }
   }
+  if (done.some(x => x[1] === null) && !done.some(x => x[1] === 'wait')) s.append(go('Try again'));
   return s;
 }
 
