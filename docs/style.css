@@ -87,7 +87,8 @@ kbd{font:600 13px/1 ui-monospace,monospace;border:1px solid var(--line);border-r
 .dot .hit{fill:transparent!important;stroke:none!important}
 .dot text{font-size:13px;font-weight:600;fill:var(--bg);pointer-events:none}.dot.like text{fill:var(--link)}
 g.dot:focus-visible{outline:none}g.dot:is(:hover,:focus-visible) :is(circle:not(.hit),path){stroke:var(--mark);stroke-width:3}
-.topic{font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--fill);stroke-width:4px;pointer-events:none}
+.tie{stroke:var(--soft);stroke-opacity:.4;stroke-width:1.5}.name{font-size:12px;fill:var(--soft);paint-order:stroke;stroke:var(--fill);stroke-width:3px;pointer-events:none}
+.topic{font-size:14px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--fill);stroke-width:4px;pointer-events:none}
 .tip{position:absolute;z-index:2;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:15px;line-height:1.35;box-shadow:0 4px 16px #0003}
 .tip strong,.tip span{display:block}.tip span{color:var(--soft)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}.legend span{display:flex;align-items:center;gap:6px}

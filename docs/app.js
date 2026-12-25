@@ -47,7 +47,7 @@ function why(r) {
   if (r.collab.length) add('by past co-author' + (r.collab.length > 1 ? 's ' : ' ') + r.collab.join(', '));
   const t = r.tier !== 'coauthor' && r.mine ? R.shared(r.p, r.mine, true) : [], l = r.near && r.how !== 'own' ? R.shared(r.p, r.near) : [];
   if (t.length && (r.how !== 'liked' || r.base >= Rank.RELATED)) add(`shares ${t.map(quote).join(', ')} with your paper `, link(r.mine.id, r.mine.title));
-  if (l.length) add(`shares ${l.map(quote).join(', ')} with a paper you liked, `, link(r.near.id, r.near.title));
+  if (l.length) add(`shares ${l.slice(0, bits.length ? 2 : 4).map(quote).join(', ')} with a paper you liked, `, link(r.near.id, r.near.title));
   if (r.up.length) add(`mentions ${r.up.map(quote).join(', ')}, which you boosted`);
   if (r.muted.length) add(`left out because it mentions ${r.muted.map(quote).join(', ')}, which you muted`);
   if (r.from) add('moved down because it’s close to a paper you disliked, ', link(r.from.id, r.from.title));
@@ -66,7 +66,7 @@ function paper(p, o = {}) {
   const meta = el('p', 'au', [p.cat, p.id, p.date && 'submitted ' + day(p.date)].filter(Boolean).join(', '));
   if (p.seen && p.seen === D.updated.slice(0, 10)) meta.append(', ', el('span', 'new', 'new today'));
   d.append(h, au, meta); if (o.note) d.append(el('p', 'soft', o.note));
-  if (r && (r.tier || r.muted.length)) d.append(why(r));
+  if (r && !o.saved && (r.tier || r.muted.length)) d.append(why(r));
   if (p.abstract) {
     const s = el('details'), x = el('p', '', p.abstract); s.append(el('summary', '', 'Abstract'), x); if (o.open) { s.open = true; math(x); } else s.addEventListener('toggle', () => math(x), { once: true });
     d.append(s);
@@ -189,19 +189,26 @@ function drawMap(all) {
   if (!sv.length && !li.length) return $('saved').replaceChildren(box('Save or like some papers and they show up here, placed next to the ones they resemble.'));
   const pts = [...sv.map(p => ({ p, kind: 'save' })), ...li.map(p => ({ p, kind: 'like' })), ...mine.map(p => ({ p, kind: 'own' }))];
   const W = Math.max(300, $('v2').clientWidth || 880), H = W < 560 ? Math.round(W * 1.15) : Math.min(560, Math.round(W * 0.62)), pad = 30;
-  let P = R.layout(pts.map(q => q.kind === 'own' ? R.own[R.mine.indexOf(q.p)] : R.vector(q.p))); if (H > W) P = P.map(([x, y]) => [y, x]);
-  const lo = k => Math.min(...P.map(a => a[k])), hi = k => Math.max(...P.map(a => a[k])), z = Math.min((W - 2 * pad) / ((hi(0) - lo(0)) || 1), (H - 2 * pad - 14) / ((hi(1) - lo(1)) || 1)), cx = (lo(0) + hi(0)) / 2, cy = (lo(1) + hi(1)) / 2;
-  P = P.map(([x, y]) => [W / 2 + (x - cx) * z, H / 2 + 7 + (y - cy) * z]);
+  const lay = R.layout(pts.map(q => q.kind === 'own' ? R.own[R.mine.indexOf(q.p)] : R.vector(q.p))); let P = lay.places; if (H > W) P = P.map(([x, y]) => [y, x]);
+  const lo = k => Math.min(...P.map(a => a[k])), hi = k => Math.max(...P.map(a => a[k])), fx = (W - 2 * pad - (W < 560 ? 0 : 110)) / ((hi(0) - lo(0)) || 1), fy = (H - 2 * pad - 14) / ((hi(1) - lo(1)) || 1), zx = Math.min(fx, fy * 1.7), zy = Math.min(fy, fx * 1.7), cx = (lo(0) + hi(0)) / 2, cy = (lo(1) + hi(1)) / 2;
+  P = P.map(([x, y]) => [W / 2 + (x - cx) * zx, H / 2 + 7 + (y - cy) * zy]);
   for (let k = 0; k < 60; k++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {     // keep the dots from covering each other
-    let dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], r = Math.hypot(dx, dy); if (r >= 27) continue; if (!r) { dx = 1; dy = j % 3 - 1; r = Math.hypot(dx, dy); } const m = (27 - r) / 2 / r;
+    let dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], r = Math.hypot(dx, dy); if (r >= 30) continue; if (!r) { dx = 1; dy = j % 3 - 1; r = Math.hypot(dx, dy); } const m = (30 - r) / 2 / r;
     P[i] = [P[i][0] - dx * m, P[i][1] - dy * m]; P[j] = [P[j][0] + dx * m, P[j][1] + dy * m]; }
   P = P.map(([x, y]) => [Math.min(W - 14, Math.max(14, x)), Math.min(H - 14, Math.max(28, y))]);
   const wrap = el('div', 'map'), g = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'group', 'aria-label': 'Map of your papers. Similar papers sit close together. The numbered list follows.' }), tip = el('div', 'tip'); tip.hidden = true;
   const where = new Map(pts.map((q, i) => [q.p.id || q.p, P[i]])), taken = P.map(([x, y]) => [x - 13, y - 13, x + 13, y + 13]);
   const labels = []; for (const c of R.groups([...sv, ...li])) {
-    const t = c.terms.slice(0, 2).join(', '); if (!t) continue; const q = c.papers.map(p => where.get(p.id)), w = t.length * 7.4 + 6, mx = q.reduce((s, a) => s + a[0], 0) / q.length, ys = q.map(a => a[1]);
-    for (const y of [Math.min(...ys) - 20, Math.max(...ys) + 28, Math.min(...ys) - 38, Math.max(...ys) + 46]) { const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, mx)), b = [x - w / 2, y - 13, x + w / 2, y + 4]; if (b[1] < 0 || b[3] > H || taken.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) continue; taken.push(b); labels.push(svg('text', { x, y, class: 'topic', 'text-anchor': 'middle' }, t)); break; }
+    const t = c.terms.slice(0, 2).join(', '); if (!t) continue; const q = c.papers.map(p => where.get(p.id)), w = t.length * 8 + 6, mx = q.reduce((s, a) => s + a[0], 0) / q.length;
+    const my = q.reduce((s, a) => s + a[1], 0) / q.length, at = []; for (let d = 0; d < 130; d += 13) for (const e of [0, -30, 30, -70, 70]) at.push([mx + e, my - d], [mx + e, my + d]);
+    for (const [x0, y] of at) { const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, x0)), b = [x - w / 2, y - 13, x + w / 2, y + 4]; if (b[1] < 0 || b[3] > H || taken.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) continue; taken.push(b); labels.push(svg('text', { x, y, class: 'topic', 'text-anchor': 'middle' }, t)); break; }
   }
+  const short = t => { t = t.replace(/\$[^$]*\$|\\\(.*?\\\)/g, '…'); if (t.length <= 26) return t; const c = t.slice(0, 26), k = c.lastIndexOf(' '); return c.slice(0, k > 12 ? k : 26) + '…'; };
+  if (W >= 560) pts.forEach((q, i) => {                       // short titles, where there is room
+    const t = short(q.p.title), w = t.length * 6.5 + 4, [x, y] = P[i];
+    for (const [a, b, c] of [['start', x + 16, y + 4], ['end', x - 16, y + 4], ['middle', x, y + 26], ['middle', x, y - 17]]) { const l = a === 'start' ? b : a === 'end' ? b - w : b - w / 2, k = [l, c - 11, l + w, c + 4]; if (k[0] < 4 || k[2] > W - 4 || k[1] < 4 || k[3] > H - 2 || taken.some((m, j) => j !== i && k[0] < m[2] && k[2] > m[0] && k[1] < m[3] && k[3] > m[1])) continue; taken.push(k); labels.push(svg('text', { x: b, y: c, class: 'name', 'text-anchor': a }, t)); break; }
+  });
+  for (const [i, j] of lay.ties) g.append(svg('line', { x1: P[i][0], y1: P[i][1], x2: P[j][0], y2: P[j][1], class: 'tie' }));
   const list = el('ol', 'key'); let n = 0;
   pts.forEach((q, i) => {
     const [x, y] = P[i], e = svg('g', { class: 'dot ' + q.kind, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, tabindex: 0, role: 'button', 'aria-label': `${q.kind === 'own' ? 'Your paper' : q.kind === 'save' ? 'Saved' : 'Liked'}: ${q.p.title}` });
@@ -215,7 +222,7 @@ function drawMap(all) {
   g.append(...labels);
   const legend = el('p', 'soft legend'), sw = (k, t) => { const s = svg('svg', { width: 20, height: 20, viewBox: '-10 -10 20 20', class: 'dot ' + k, 'aria-hidden': 'true' }); s.append(k === 'own' ? svg('path', { d: 'M0-8 8 0 0 8-8 0Z' }) : svg('circle', { r: 8 })); const x = el('span'); x.append(s, t); return x; };
   if (sv.length) legend.append(sw('save', 'Saved')); if (li.length) legend.append(sw('like', 'Liked, not saved')); legend.append(sw('own', 'Your own papers'));
-  wrap.append(g, tip); $('saved').replaceChildren(el('p', 'soft lead', 'Similar papers sit close together. Press a number to go to that paper.'), legend, wrap, list);
+  wrap.append(g, tip); $('saved').replaceChildren(el('p', 'soft lead', 'Lines join the papers that share the most. Press a number to go to that paper.'), legend, wrap, list);
 }
 let width = innerWidth; addEventListener('resize', () => { if (D && innerWidth !== width) { width = innerWidth; if (view === 'map') { dirty.add('saved'); paint(); } } });
 

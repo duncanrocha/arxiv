@@ -131,10 +131,12 @@ class Ranker {
       return { papers: c.map(i => ps[i]), terms: name };
     });
   }
-  // Places on a map: the more alike two papers are, the closer they sit. Classical scaling, then stress reduction.
+  // Places on a map. Each paper is tied to the few it resembles most; ties pull, and everything else pushes apart.
   layout(vs) {
-    const n = vs.length; if (n < 2) return vs.map(() => [0, 0]);
-    const d = vs.map((a, i) => vs.map((b, j) => i === j ? 0 : Math.sqrt(Math.max(0.02, 1 - Math.min(1, cosine(a, b) / 0.5)))));
+    const n = vs.length; if (n < 2) return { places: vs.map(() => [0, 0]), ties: [] };
+    const sim = vs.map((a, i) => vs.map((b, j) => i === j ? 0 : cosine(a, b))), ties = new Map();
+    sim.forEach((row, i) => row.map((x, j) => [x, j]).sort((a, b) => b[0] - a[0]).slice(0, 2).forEach(([x, j], k) => { if (x > (k ? 0.9 : 0.4) * this.yard) ties.set(Math.min(i, j) + ' ' + Math.max(i, j), [i, j, x]); }));
+    const d = vs.map((a, i) => vs.map((b, j) => i === j ? 0 : Math.sqrt(Math.max(0.02, 1 - Math.min(1, sim[i][j] / 0.5)))));
     const sq = d.map(r => r.map(x => x * x)), rm = sq.map(r => r.reduce((a, b) => a + b) / n), gm = rm.reduce((a, b) => a + b) / n;
     const B = sq.map((r, i) => r.map((x, j) => -0.5 * (x - rm[i] - rm[j] + gm))), axes = [];
     for (let k = 0; k < 2; k++) {
@@ -148,8 +150,15 @@ class Ranker {
     }
     const lam = axes.map(v => Math.sqrt(Math.max(1e-3, v.reduce((s, x, i) => s + x * B[i].reduce((t, y, j) => t + y * v[j], 0), 0))));
     let P = vs.map((_, i) => [axes[0][i] * lam[0], axes[1][i] * lam[1]]);
-    for (let it = 0; it < 150; it++) P = P.map((a, i) => { let x = 0, y = 0, w = 0; for (let j = 0; j < n; j++) if (j !== i) { const b = P[j], r = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1e-6, c = 1 / (d[i][j] * d[i][j]); x += c * (b[0] + d[i][j] * (a[0] - b[0]) / r); y += c * (b[1] + d[i][j] * (a[1] - b[1]) / r); w += c; } return [x / w, y / w]; });
-    return P;
+    const E = [...ties.values()], most = Math.max(...E.map(e => e[2]), 1e-6), big = Math.sqrt(n), far = Math.max(...P.map(a => Math.hypot(...a))) || 1;
+    P = P.map(([x, y]) => [x / far * big, y / far * big]);
+    for (let it = 0, steps = 400; it < steps; it++) {
+      const F = P.map(([x, y]) => [-0.12 * x, -0.12 * y]);
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const x = P[i][0] - P[j][0], y = P[i][1] - P[j][1], q = 1 / (x * x + y * y + 1e-4); F[i][0] += x * q; F[i][1] += y * q; F[j][0] -= x * q; F[j][1] -= y * q; }
+      for (const [i, j, w] of E) { const x = P[i][0] - P[j][0], y = P[i][1] - P[j][1], q = Math.hypot(x, y) * (0.4 + 1.2 * w / most); F[i][0] -= x * q; F[i][1] -= y * q; F[j][0] += x * q; F[j][1] += y * q; }
+      const cap = 0.25 * big * (1 - it / steps) ** 1.5; P = P.map((a, i) => { const f = Math.hypot(...F[i]) || 1, m = Math.min(cap, 0.2 * f) / f; return [a[0] + F[i][0] * m, a[1] + F[i][1] * m]; });
+    }
+    return { places: P, ties: E };
   }
 }
 globalThis.Rank = { Ranker, same, parts, words, cosine, CLOSE, RELATED };
