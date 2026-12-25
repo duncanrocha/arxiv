@@ -67,8 +67,9 @@ function paper(p, o = {}) {
   if (p.seen && p.seen === D.updated.slice(0, 10)) meta.append(', ', el('span', 'new', 'new today'));
   d.append(h, au, meta); if (o.note) d.append(el('p', 'soft', o.note));
   if (r && !o.saved && (r.tier || r.muted.length)) d.append(why(r));
-  if (p.abstract) {
-    const s = el('details'), x = el('p', '', p.abstract); s.append(el('summary', '', 'Abstract'), x); if (o.open) { s.open = true; math(x); } else s.addEventListener('toggle', () => math(x), { once: true });
+  if (o.open && p.abstract) d.insertBefore(el('p', '', p.abstract), d.children[3] || null);
+  else if (p.abstract) {
+    const s = el('details'), x = el('p', '', p.abstract); s.append(el('summary', '', 'Abstract'), x); s.addEventListener('toggle', () => math(x), { once: true });
     d.append(s);
   }
   if (o.saved) d.append(...shelf(p, m));
@@ -203,7 +204,8 @@ function drawMap(all) {
     const my = q.reduce((s, a) => s + a[1], 0) / q.length, at = []; for (let d = 0; d < 130; d += 13) for (const e of [0, -30, 30, -70, 70]) at.push([mx + e, my - d], [mx + e, my + d]);
     for (const [x0, y] of at) { const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, x0)), b = [x - w / 2, y - 13, x + w / 2, y + 4]; if (b[1] < 0 || b[3] > H || taken.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) continue; taken.push(b); labels.push(svg('text', { x, y, class: 'topic', 'text-anchor': 'middle' }, t)); break; }
   }
-  const short = t => { t = t.replace(/\$[^$]*\$|\\\(.*?\\\)/g, '…'); if (t.length <= 26) return t; const c = t.slice(0, 26), k = c.lastIndexOf(' '); return c.slice(0, k > 12 ? k : 26) + '…'; };
+  const greek = { alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', theta: 'θ', lambda: 'λ', mu: 'μ', nu: 'ν', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', phi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω', Lambda: 'Λ', times: '×', to: '→' };
+  const short = t => { t = t.replace(/\\([A-Za-z]+)/g, (m, w) => greek[w] || ' ').replace(/\\[()]|[${}_^]/g, '').replace(/\s+/g, ' '); if (t.length <= 26) return t; const c = t.slice(0, 26), k = c.lastIndexOf(' '); return c.slice(0, k > 12 ? k : 26) + '…'; };
   if (W >= 560) pts.forEach((q, i) => {                       // short titles, where there is room
     const t = short(q.p.title), w = t.length * 6.5 + 4, [x, y] = P[i];
     for (const [a, b, c] of [['start', x + 16, y + 4], ['end', x - 16, y + 4], ['middle', x, y + 26], ['middle', x, y - 17]]) { const l = a === 'start' ? b : a === 'end' ? b - w : b - w / 2, k = [l, c - 11, l + w, c + 4]; if (k[0] < 4 || k[2] > W - 4 || k[1] < 4 || k[3] > H - 2 || taken.some((m, j) => j !== i && k[0] < m[2] && k[2] > m[0] && k[1] < m[3] && k[3] > m[1])) continue; taken.push(k); labels.push(svg('text', { x: b, y: c, class: 'name', 'text-anchor': a }, t)); break; }
