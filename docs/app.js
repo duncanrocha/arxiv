@@ -29,7 +29,7 @@ function refresh() {
   tuned = Object.values(q).some(x => x.length);
   rows = R.rank(q); at = new Map(rows.map(r => [r.p.id, r]));
 }
-const onList = r => r.tier && !r.muted.length && !mark(r.p.id).hidden;
+const onList = r => { const m = mark(r.p.id); return r.tier && !r.muted.length && !m.hidden && !m.saved; };      // saved papers live in Saved
 // Runs a change, then says what it did to the list, with an undo.
 function change(facts, text, papers = []) {
   const before = new Map([...at].map(([i, r]) => [i, r.order])), undo = Store.set(facts, ...papers.map(p => p.abstract ? p : { ...p, abstract: extra.get(p.id)?.abstract || '' })), ids = new Set(papers.map(p => p.id));
@@ -128,9 +128,9 @@ function vote(p, v) {
   // A disliked paper also leaves the list. It stays in the Hidden tab.
   return change({ [K(p, 'vote')]: on ? null : -1, [K(p, 'hidden')]: on ? null : 1 }, on ? 'Dislike removed.' : 'Disliked and moved to Hidden.', [p]);
 }
-const shelve = (p, on) => change({ [K(p, 'saved')]: on ? 1 : null, ...(on ? {} : { [K(p, 'read')]: null }) }, on ? 'Saved.' : 'Removed from Saved.', [p]);
+const shelve = (p, on) => { if (on) shifted = p.id; return change({ [K(p, 'saved')]: on ? 1 : null, ...(on ? {} : { [K(p, 'read')]: null }) }, on ? 'Moved to Saved.' : 'Removed from Saved.', [p]); };
 const hide = (p, on) => change({ [K(p, 'hidden')]: on ? 1 : null, ...(!on && mark(p.id).vote === -1 ? { [K(p, 'vote')]: null } : {}) }, on ? 'Moved to Hidden.' : mark(p.id).vote === -1 ? 'Brought back, and the dislike removed.' : 'Brought back.', [p]);
-let shifted = null, slot = -1;                // the paper last moved between Not read and Read, and where it stood
+let shifted = null, slot = -1;                // the paper last saved, or moved between Not read and Read, and where it stood
 const setRead = (p, on) => { shifted = p.id; change({ [K(p, 'read')]: on ? 1 : null }, on ? 'Moved to Read.' : 'Moved to Not read.'); };
 function readBtn(p, m, inRow) {
   const b = btn('', () => {
@@ -173,7 +173,7 @@ function drawList() {
   drawTopics(); press($('f-co'), only === 'co');
   const rs = chosen(), out = [], left = queue().length; let n = 0;
   for (const [k, t] of T) { const g = rs.filter(r => r.tier === k); if (!g.length) continue; n += g.length; out.push(el('h2', '', t), list(g.map(r => r.p), () => ({ keys: true }))); }
-  $('list').replaceChildren(...(n ? out : [box('Nothing left here. Try a longer period, or look in Hidden.')]));
+  $('list').replaceChildren(...(n ? out : [box('Nothing left here. Try a longer period, or look in Saved and Hidden.')]));
   $('go').textContent = left ? `Review ${left} one at a time` : 'Nothing left to review'; $('go').disabled = !left;
   for (const kind of ['boost', 'mute']) $('l-' + kind).replaceChildren(...topics[kind].map(t => { const l = el('li'), b = btn('Remove', () => change({ [`${kind}|${t.slug}`]: null }, `Removed ${quote(t.name)}.`)); b.setAttribute('aria-label', `Remove ${t.name}`); l.append(el('span', '', `${t.name} (${rows.filter(r => (kind === 'boost' ? r.up : r.muted).includes(t.name)).length})`), b); return l; }));
   const k = [topics.boost.length && topics.boost.length + ' boosted', topics.mute.length && topics.mute.length + ' muted'].filter(Boolean).join(', '); $('tuned').textContent = k && ` (${k})`;
@@ -220,7 +220,7 @@ function drawSaved() {
   $('s-folder').hidden = view !== 'list'; $('s-tools').hidden = view !== 'list' || (!all.length && fs.length < 2); $('rename').hidden = $('drop').hidden = !sel.value.startsWith('/');
   const ps = picked(); $('bib').disabled = $('bib-copy').disabled = !ps.length;
   if (view === 'map') return drawMap(all);
-  if (!all.length) return $('saved').replaceChildren(box('Press Save on any paper and it’s kept here, even after it drops off the list.'));
+  if (!all.length) return $('saved').replaceChildren(box('Press Save on any paper and it moves here from For you.'));
   if (view === 'groups') return drawGroups(all);
   if (!ps.length) return $('saved').replaceChildren(box('Nothing in this folder yet. Press its name on any saved paper to add it.'));
   const part = (key, title, l, none) => {
@@ -610,7 +610,7 @@ let here = 'for-you', quiet = false;
 // ---------- links that mark a paper: #save/ID, #like/ID, #hide/ID and #read/ID ----------
 // Each one opens the paper and marks it once. The address then becomes the paper's own, so that a reload or Back
 // marks nothing, and a link never takes a mark off. #for-you/ID only opens it.
-const MARKS = { save: ['saved', 'Saved.', 'already saved'], like: ['vote', 'Liked.', 'already liked'], hide: ['hidden', 'Moved to Hidden.', 'already hidden'], read: ['read', 'Marked as read.', 'already marked as read'] };
+const MARKS = { save: ['saved', 'Moved to Saved.', 'already saved'], like: ['vote', 'Liked.', 'already liked'], hide: ['hidden', 'Moved to Hidden.', 'already hidden'], read: ['read', 'Marked as read.', 'already marked as read'] };
 let wanted = null;                             // what a link asked for, until the papers are here
 const bare = i => { let s = i; try { s = decodeURIComponent(i); } catch {} return s.trim().replace(/^arxiv:/i, '').replace(/v\d{1,3}$/, ''); };
 async function carry() {
@@ -623,6 +623,7 @@ async function carry() {
     if (what === 'like' ? m.vote !== 1 : !m[key]) facts[K(p, key)] = 1;
     if (what === 'read' && !m.saved) facts[K(p, 'saved')] = 1;
     if (what === 'like' && m.vote === -1 && m.hidden) facts[K(p, 'hidden')] = null;      // a dislike had put it there
+    if (facts[K(p, 'saved')]) shifted = id;
     if (Object.keys(facts).length) change(facts, what === 'read' && !m.saved ? 'Saved and marked as read.' : done, [p]); else say(`This paper is ${already}.`);
   } else if ($('toast').textContent.startsWith('Looking')) $('toast').hidden = true;
   asked = true; opened = id; if (location.hash.slice(1).split('/')[0] in MARKS || location.hash.endsWith('/' + id)) history.replaceState(null, '', '#for-you/' + id); settle();
@@ -676,7 +677,7 @@ function draw(remote) {
   const was = ids(), i = was.indexOf(opened), box0 = scroller(), sec = $(V[here][0]), edge = wide.matches ? box0.getBoundingClientRect().top : 0, key = document.activeElement?.closest?.('#one') && document.activeElement.dataset.key;
   const line = [...sec.querySelectorAll('.row')].find(c => c.getBoundingClientRect().bottom > edge + 60), at0 = line && was.indexOf(line.dataset.id), top = line?.getBoundingClientRect().top;
   refresh(); for (const k in V) dirty.add(k); if (!D) return; tabs(); dirty.delete(here); V[here][2]();
-  const got = ids(), has = new Set(got); if (i >= 0 && !has.has(opened) && opened === shifted && here === 'saved' && mark(opened).saved) { slot = i; asked = true; }
+  const got = ids(), has = new Set(got); if (i >= 0 && !has.has(opened) && opened === shifted && (here === 'saved' || here === 'for-you') && mark(opened).saved) { slot = i; asked = true; }
   else if (i >= 0 && !has.has(opened) && !remote) { const n = was.slice(i).find(x => has.has(x)) || was.slice(0, i).reverse().find(x => has.has(x)); if (n) { opened = n; if (asked) history.replaceState(history.state, '', '#' + spot() + '/' + n); } else { opened = null; if (asked && !split()) { shut(); asked = false; } } }
   settle(); refocus(key);
   const keep = line && was.slice(at0).find(x => has.has(x) && x !== shifted), c = keep && [...sec.querySelectorAll('.row')].find(x => x.dataset.id === keep); if (c) box0.scrollBy(0, c.getBoundingClientRect().top - top);
