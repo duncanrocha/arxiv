@@ -25,8 +25,19 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: main
-      - name: Fetch and rank
+      # A year and more of listings, so that each run reads only the last weeks from arXiv
+      - uses: actions/cache/restore@v4
+        with:
+          path: listings.json.gz
+          key: listings-${{ github.run_id }}
+          restore-keys: listings-
+      - name: Fetch papers and count trends
         run: python3 update.py
+      - uses: actions/cache/save@v4
+        if: hashFiles('listings.json.gz') != ''
+        with:
+          path: listings.json.gz
+          key: listings-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep today's list
         run: |
           git config user.name "github-actions[bot]"

@@ -1,6 +1,6 @@
 # Duncan's paper list
 
-A page that ranks new hep-ph and hep-th papers by how close they are to your own and to the ones you like. It keeps saved papers in folders, on a map and as BibTeX, lets you review new papers one at a time, and shows papers by names you follow.
+A page that ranks new hep-ph and hep-th papers by how close they are to your own and to the ones you like. It keeps saved papers in folders, on a map and as BibTeX, lets you review new papers one at a time, shows papers by names you follow, and has a Trends tab on what is rising and fading.
 It runs by itself on GitHub. No Claude or other AI service is involved.
 
 ## Set it up
@@ -13,12 +13,12 @@ If a run says it may not push, go to Settings > Actions > General and allow "Rea
 
 ## Move it to your own domain
 No address is written into the files, so nothing here changes.
-1. On the page, open **Back up or move your data** and press **Export everything**. Browsers keep your data per address, so it doesn't move by itself.
+1. On the page, open **Settings**, then **Back up or move your data**, and press **Export everything**. Browsers keep your data per address, so it doesn't move by itself.
 2. In **Settings > Pages**, enter the domain under Custom domain, and add the DNS record that GitHub's help asks for at your domain provider.
 3. Open the page at the new address and press **Import**.
 
 ## Sync across devices
-Open **Sync across devices** on the page. It has the links and the steps:
+Open **Settings**, then **Sync across devices**, on the page. It has the links and the steps:
 1. Make a **private** repository, `arxiv-feedback`. Not this one, which is public.
 2. On each device, make a fine-grained personal access token for that repository alone, with Contents: Read and write.
 3. Paste it into the page.
@@ -28,7 +28,7 @@ The token stays in the browser. Any page at the same web address could read it, 
 To stop syncing on a device, press **Remove the key from this device**, and delete the token on GitHub.
 
 ## What happens each weekday
-At 10:41 and 14:41 UTC the job reads the last 30 days of hep-ph and hep-th from arXiv and republishes the page. The page ranks them when you open it.
+At 10:41 and 14:41 UTC the job reads the last six weeks of hep-ph and hep-th from arXiv, counts the trends and republishes the page. The list shows the last 30 days. The page ranks them when you open it.
 GitHub can start a job late. If arXiv is down, the job uses its daily feed, and if that fails too, the last list stays up.
 
 ## How the ranking works
@@ -36,6 +36,13 @@ Each title and abstract is compared with those of your papers by shared words an
 Papers you like count almost as much as your own, and papers like them move up. Papers like the ones you dislike move down by a little more than that. Boosted topics add 35 points each, for up to two.
 A score of 100 is how close your own papers typically are to each other. It matches words, not meaning, so it can miss a related paper that uses different terms.
 New papers of yours, and their co-authors, are picked up from INSPIRE.
+
+## How topics work
+`topics.json` holds the topics, their colors and their words. A number after a word is its weight, and a word cut short with `~` matches longer ones. Each paper goes to the topic with the most points, with titles counting three times.
+
+## How the Trends tab works
+The last four full weeks are compared with the 13 before, and the last 13 with the 39 before. Everything is a share of the papers in its period, so quiet weeks don't look like trends. A phrase is named only when its change is larger than chance usually gives, and the job measures that each time by dealing the same papers out at random.
+The first run reads about 15 months of listings from arXiv, one week at a time, which takes several minutes. Later runs carry that copy along in GitHub's cache, so they read only the last weeks. If GitHub drops the copy after a quiet week, the next run reads it again. If anything fails, the last trends stay up.
 
 ## Change it
 In `config.json`:
@@ -49,6 +56,8 @@ Everything in the repository is public, including your co-author list. What you 
 
 ## The files
 - `update.py`: reads arXiv and INSPIRE, writes `docs/papers.json`
+- `topics.py`, `topics.json`: sort papers into topics
+- `trends.py`: counts what is rising and fading, writes `docs/trends.json`. The limits are at the top.
 - `docs/rank.js`: ranking, groups and the map's layout. The numbers to adjust are at the top.
 - `docs/store.js`: what your browser keeps, and how two copies merge
 - `docs/sync.js`: reads and writes that data in your private repository

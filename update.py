@@ -3,9 +3,9 @@
 
 No AI service is used. Only the Python standard library is needed.
 """
-import datetime as dt, html, json, os, re, sys, time, unicodedata
+import datetime as dt, gzip, html, json, os, re, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
-import topics
+import topics, trends
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://export.arxiv.org/api/query"
@@ -14,6 +14,7 @@ INSPIRE = "https://inspirehep.net/api/literature"
 AGENT = "personal-paper-list/1.0 (runs once or twice a day)"
 PAUSE = 5          # arXiv asks for at least 3 seconds between requests
 PAGE = 500
+WINDOW = 44        # days read on every run, a little more than the page shows
 NS = {"a": "http://www.w3.org/2005/Atom", "x": "http://arxiv.org/schemas/atom",
       "o": "http://a9.com/-/spec/opensearch/1.1/", "dc": "http://purl.org/dc/elements/1.1/"}
 
@@ -78,6 +79,7 @@ def parse_atom(raw):
                         abstract=squash(e.findtext("a:summary", "", NS)),
                         authors=[squash(a.findtext("a:name", "", NS)) for a in e.findall("a:author", NS)],
                         cat=prim.get("term") if prim is not None else "",
+                        cats=[c.get("term") for c in e.findall("a:category", NS)],
                         date=e.findtext("a:published", "", NS)[:10]))
     return out, int(root.findtext("o:totalResults", "0", NS) or 0)
 
@@ -119,7 +121,7 @@ def parse_rss(raw):
 
 
 def fetch(cfg, people, today):
-    since = today - dt.timedelta(days=cfg["days"])
+    since = today - dt.timedelta(days=max(WINDOW, cfg["days"]))
     window = f"submittedDate:[{since:%Y%m%d}0000 TO {today:%Y%m%d}2359]"
     papers = {p["id"]: p for p in search("(" + " OR ".join("cat:" + c for c in cfg["categories"]) + ") AND " + window)}
     if not papers:
@@ -134,6 +136,60 @@ def fetch(cfg, people, today):
     except Exception as e:
         print("Co-author search skipped:", e, file=sys.stderr)
     return list(papers.values())
+
+
+# ---------- a year and more of listings, for the trends ----------
+def listings(papers, cfg, today, weeks=66, longest=160):
+    """Keeps every listing since the first run in listings.json.gz, which the job carries from run to run.
+
+    Weeks that are missing are read from arXiv, one at a time. That is about seven minutes the first time, and nothing later.
+    """
+    try:
+        with gzip.open(path("listings.json.gz"), "rt", encoding="utf-8") as f:
+            kept = json.load(f)
+    except (OSError, ValueError):
+        kept = dict(done=[], papers={})
+    this = dt.date.fromisoformat(trends.monday(today.isoformat()))
+    fresh = {p["id"]: p for p in papers if "cats" in p and set(p["cats"]) & set(cfg["categories"])}
+    since = (today - dt.timedelta(days=WINDOW)).isoformat()
+    kept["papers"] = {i: p for i, p in kept["papers"].items() if p["date"] < since} | fresh
+    done, trouble = set(kept["done"]), None
+    for k in range(weeks):
+        a = this - dt.timedelta(weeks=k)
+        if a.isoformat() > since or a.isoformat() in done:
+            continue
+        try:
+            got = search("(" + " OR ".join("cat:" + c for c in cfg["categories"]) + f") AND submittedDate:[{a:%Y%m%d}0000 TO {a + dt.timedelta(days=6):%Y%m%d}2359]")
+        except Exception as e:          # keep what came, and go on from there next time
+            trouble = e
+            break
+        kept["papers"].update((p["id"], p) for p in got)
+        done.add(a.isoformat())
+        print("Read the week of", a, len(got))
+    oldest = (this - dt.timedelta(weeks=longest)).isoformat()
+    kept["papers"] = {i: p for i, p in kept["papers"].items() if p["date"] >= oldest}
+    kept["done"] = sorted(w for w in done | {(this - dt.timedelta(weeks=k)).isoformat() for k in range(1, WINDOW // 7)} if w >= oldest)
+    with gzip.open(path("listings.json.gz.tmp"), "wt", encoding="utf-8", compresslevel=6) as f:
+        json.dump(kept, f, ensure_ascii=False)
+    os.replace(path("listings.json.gz.tmp"), path("listings.json.gz"))
+    if trouble:
+        raise trouble
+    return sorted(kept["papers"].values(), key=lambda p: p["id"])
+
+
+def save_trends(papers, cfg, today):
+    """Any problem here leaves the last trends in place, and the paper list is already saved."""
+    try:
+        book, all_ = topics.load(), listings(papers, cfg, today)
+        for p in all_:
+            p["topic"], p["week"] = topics.sort(p, book), trends.monday(p["date"])
+        data = trends.report(all_, today, book)
+        with open(path("docs", "trends.json.tmp"), "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(path("docs", "trends.json.tmp"), path("docs", "trends.json"))
+        print("Trends from", len(all_), "papers")
+    except Exception as e:
+        print("Trends skipped:", repr(e), file=sys.stderr)
 
 
 # ---------- your papers ----------
@@ -246,8 +302,11 @@ def main():
             if p["date"] >= cut:
                 papers.setdefault(p["id"], dict(p, abstract=p.get("abstract", "")))
         papers = list(papers.values())
-    save_papers(papers, prof, cfg, old, source, now)
+    edge = (now.date() - dt.timedelta(days=cfg["days"])).isoformat()
+    save_papers([p for p in papers if p["date"] >= edge], prof, cfg, old, source, now)
     print(len(papers), "papers read")
+    if source == "search":
+        save_trends(papers, cfg, now.date())
 
 
 if __name__ == "__main__":

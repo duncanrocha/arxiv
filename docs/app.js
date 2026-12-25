@@ -17,7 +17,8 @@ const wide = matchMedia('(min-width:960px)'), split = () => wide.matches && docu
 
 // ---------- what you've marked, and the order that gives ----------
 const mark = id => M.get(id) || { folders: [], t: {} };
-const known = id => at.get(id)?.p || Store.paper(id);
+let TR = null;                                 // the trends, once that tab has been opened
+const known = id => at.get(id)?.p || Store.paper(id) || (TR?.papers[id] && { id, ...TR.papers[id] });
 function refresh() {
   M = Store.marks(); names = Store.group('name').map(x => x.name); topics = { boost: Store.group('boost'), mute: Store.group('mute') };
   if (!R) return;
@@ -268,7 +269,7 @@ function drawMap(all) {
   if (sv.length) legend.append(sw('save', 'Saved')); if (li.length) legend.append(sw('like', 'Liked, not saved')); legend.append(sw('own', 'Your own papers'));
   wrap.append(g, tip); $('saved').replaceChildren(el('p', 'soft lead', 'Lines join the papers that share the most. Press a number to open that paper.'), legend, wrap, key);
 }
-let width = innerWidth; addEventListener('resize', () => { if (D && innerWidth !== width) { width = innerWidth; if (view === 'map') { dirty.add('saved'); paint(); } } });
+let width = innerWidth; addEventListener('resize', () => { if (D && innerWidth !== width) { width = innerWidth; if (view === 'map') { dirty.add('saved'); paint(); } if (here === 'trends') { dirty.add('trends'); paint(); } } });
 
 // ---------- BibTeX ----------
 function bibtex(ps) {
@@ -322,11 +323,81 @@ function drawHidden() {
 document.querySelectorAll('[data-show]').forEach(b => { b.onclick = () => { show = b.dataset.show; more = 40; drawHidden(); refilter(); }; });
 $('find').oninput = () => { more = 40; drawHidden(); refilter(); };
 
+// ---------- Trends ----------
+let field = 'hep-ph'; const unfolded = new Set();
+const days = (a, b) => `${day(a)} to ${day(b)}`, pct = (a, n) => { const x = 100 * a / n; return (x < 10 ? x.toFixed(1) : Math.round(x)) + '%'; }, plus = (d, n) => { const t = new Date(d + 'T12:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const and = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l.at(-1), way = z => z > 0 ? 'up' : 'down';
+function bars(vals, weeks, o = {}) {           // one bar a week; the weeks being compared are the dark ones
+  const W = o.w || 168, H = o.h || 34, base = o.axis ? H - 22 : H, left = o.axis ? 34 : 0, top = Math.max(...vals, 1), k = (W - left) / vals.length, tall = base - (o.axis ? 12 : 1);
+  const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'bars' + (o.axis ? ' big' : ''), role: 'img', 'aria-label': o.label });
+  if (o.axis) { const s = [50, 100, 200, 250, 500, 1000].find(x => top / x <= 3) || 2000; for (let y = 0; y <= top; y += s) { const v = base - y / top * tall; g.append(svg('line', { x1: left, x2: W, y1: v, y2: v, class: 'grid' }), svg('text', { x: left - 7, y: v + 4, 'text-anchor': 'end' }, y)); } }
+  let was = -99; vals.forEach((v, i) => {
+    const x = left + i * k, h = v / top * tall, gap = Math.min(2, k * 0.25), w = k - gap, q = Math.min(3, w / 2, h); if (h > 0) g.append(svg('path', { d: `M${(x + gap / 2).toFixed(2)} ${base}v${(-h + q).toFixed(2)}q0 ${-q} ${q} ${-q}h${(w - 2 * q).toFixed(2)}q${q} 0 ${q} ${q}v${(h - q).toFixed(2)}z`, class: i >= vals.length - (o.last || 4) ? 'on' : '' }));
+    if (o.axis && weeks[i].slice(8) <= '07' && x - was > 46 && W - x > 24) { was = x; g.append(svg('text', { x: x + w / 2, y: H - 5, 'text-anchor': 'middle' }, new Date(weeks[i] + 'T12:00Z').toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' }))); }
+  });
+  return g;
+}
+function chart(vals, weeks, label) {           // the big one, with the number under the pointer
+  const wrap = el('div', 'chart'), tip = el('div', 'tip'), W = Math.max(300, Math.min(960, ($('v6').clientWidth || 900) - 32)), g = bars(vals, weeks, { w: W, h: 210, axis: true, label }); tip.hidden = true;
+  const at = e => { const r = g.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, i = Math.floor((x - 34) / ((W - 34) / vals.length)); if (i < 0 || i >= vals.length) { tip.hidden = true; return; } tip.hidden = false; tip.replaceChildren(el('strong', '', count(vals[i], 'paper')), el('span', '', days(weeks[i], plus(weeks[i], 6)))); tip.style.left = Math.min(r.width - 170, Math.max(0, (e.clientX - r.left) - 80)) + 'px'; tip.style.bottom = '100%'; };
+  g.addEventListener('pointermove', at); g.addEventListener('pointerdown', at); g.addEventListener('pointerleave', () => { tip.hidden = true; }); wrap.append(g, tip); return wrap;
+}
+function fold(key, head, body) {               // a line that opens to show its papers
+  const d = el('details', 'move'), s = el('summary'); s.append(...head); d.append(s); let full = false;
+  const fill = () => { if (!full) { full = true; d.append(...body()); } }; d.open = unfolded.has(key); if (d.open) fill();
+  d.addEventListener('toggle', () => { if (d.open) { unfolded.add(key); fill(); } else unfolded.delete(key); }); return d;
+}
+const shownIn = ids => { const ps = ids.map(known).filter(Boolean).sort((a, b) => (at.get(b.id)?.order || 0) - (at.get(a.id)?.order || 0)); return ps.length ? [list(ps)] : []; };
+const peak = (m, weeks) => { const k = Math.max(...m.week); return `Its busiest week began ${day(weeks[m.week.indexOf(k)])}, with ${count(k, 'paper')}.`; };
+function drawTrends() {
+  if (!TR) {
+    $('trends').replaceChildren(box('Loading the trends.'));
+    fetch('trends.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { TR = d; dirty.add('trends'); if (here === 'trends') paint(); }).catch(() => { $('trends').replaceChildren(box('The trends couldn’t be loaded. Reload the page to try again.')); });
+    return;
+  }
+  const L = TR.lists[field], M4 = L.spans.month, name = new Map(D.topics.map(t => [t.id, t.name])), out = [], h = t => el('h2', '', t), sure = m => Math.abs(m.z) >= 4.5;
+  for (const f of ['hep-ph', 'hep-th']) press($('f-' + f), field === f);
+  out.push(el('p', 'soft lead', `${days(TR.first, TR.last)}, compared with the ${M4.before && 13} weeks before. The current week isn’t counted until arXiv has announced all of it.`));
+  // in short
+  const say1 = [], v = L.now / 4, u = L.before / 13, ch = Math.round(100 * (v / u - 1)), yr = L.year ? Math.round(100 * (L.now / L.year - 1)) : null;
+  say1.push(`${Math.round(v)} papers a week, ${Math.abs(ch) < 5 ? 'about the same as' : `${Math.abs(ch)}% ${ch > 0 ? 'more' : 'fewer'} than`} in the 13 weeks before${yr === null ? '' : ` and ${Math.abs(yr)}% ${yr >= 0 ? 'more' : 'fewer'} than a year ago`}.`);
+  for (const m of M4.moves.filter(sure).slice(0, 3)) say1.push(`${m.phrase} is ${m.z > 0 ? 'rising' : 'fading'}: ${pct(m.now, L.now)} of papers mention it, ${way(m.z)} from ${pct(m.before, L.before)}. ${peak(m, L.weeks)}`);
+  const T1 = L.topics.filter(t => t.id && Math.abs(t.z) >= 3), upT = T1.filter(t => t.z > 0), dn = T1.filter(t => t.z < 0), f1 = t => `${name.get(t.id)} (${pct(t.now, L.now)}, from ${pct(t.before, L.before)})`;
+  if (upT.length) say1.push(`A larger share than before: ${and(upT.map(f1))}.`); if (dn.length) say1.push(`A smaller share than before: ${and(dn.map(f1))}.`);
+  if (!T1.length) say1.push('No topic’s share moved by more than its usual ups and downs.');
+  if (!M4.moves.some(m => sure(m) && m.z > 0)) say1.push('No new phrase is clearly taking off.');
+  const ul = el('ul', 'short'); ul.append(...say1.map(t => el('li', '', t))); out.push(ul);
+  // each week
+  out.push(h('Papers each week'), chart(L.papers, L.weeks, `Papers a week on ${field} since ${day(L.weeks[0])}, from ${Math.min(...L.papers)} to ${Math.max(...L.papers)}. The last four weeks are darker.`));
+  // topics
+  out.push(h('Topics'), el('p', 'soft lead', 'The share of papers on each topic, with its papers a week over the last year. Open one for recent papers.'));
+  const tl = el('div', 'moves'); for (const t of [...L.topics].sort((a, b) => !a.id - !b.id || (Math.abs(b.z) >= 3) - (Math.abs(a.z) >= 3) || b.now - a.now)) {
+    const c = topicOf({ id: '', topic: t.id }), big = Math.abs(t.z) >= 3, x = el('span', 'txt'), tile = tint(el('span', 'tile', pct(t.now, L.now)), c), [a, n, b, m, q] = t.quarter;
+    x.append(el('span', 'ti', t.id ? name.get(t.id) : 'No clear topic'), el('span', big ? 'tags' : 'au', big ? `${t.z > 0 ? 'Rising' : 'Fading'}, ${way(t.z)} from ${pct(t.before, L.before)}` : `Steady, ${pct(t.before, L.before)} before`));
+    tl.append(fold(field + '|' + t.id, [tile, x, bars(t.week, L.weeks, { label: '' })], () => [el('p', 'soft', `${count(t.now, 'paper')} in the last four weeks and ${t.before} in the 13 before.${m ? ` Over the last 13 weeks it held ${pct(a, n)}, against ${pct(b, m)} in the 39 weeks before${Math.abs(q) >= 3 ? ', a lasting shift' : ''}.` : ''}`), ...shownIn(t.papers)]));
+  } out.push(tl);
+  // phrases
+  for (const [k, title] of [['month', 'Phrases on the move'], ['quarter', 'Slower shifts']]) {
+    const S = L.spans[k]; if (!S) continue; out.push(h(title));
+    out.push(el('p', 'soft lead', (k === 'month' ? 'The last four weeks against the 13 before.' : `The last 13 weeks, since ${day(S.since)}, against the 39 before.`) + (S.moves.length ? ` Dealing the same papers out at random gives about ${S.chance < 0.95 ? S.chance : Math.round(S.chance)} of these, so doubt the ones marked weak.` : '')));
+    if (!S.moves.length) { out.push(box('No phrase moved by more than chance would give.')); continue; }
+    const ml = el('div', 'moves'); for (const m of S.moves) {
+      const x = el('span', 'txt'), tile = el('span', 'tile arrow', m.z > 0 ? '↑' : '↓'); tile.setAttribute('aria-hidden', 'true');
+      x.append(el('span', 'ti', m.phrase), el('span', sure(m) ? 'tags' : 'au', `${m.z > 0 ? 'Rising' : 'Fading'}${sure(m) ? '' : ', weak'}: ${pct(m.now, S.now)} of papers, from ${pct(m.before, S.before)}`));
+      ml.append(fold(`${field}|${k}|${m.phrase}`, [tile, x, bars(m.week, L.weeks, { label: '', last: k === 'month' ? 4 : 13 })], () => [el('p', 'soft', `${count(m.now, 'paper')} against ${m.before} before. ${peak(m, L.weeks)}${m.also.length ? ` Often in the same papers: ${and(m.also)}.` : ''}`), ...shownIn(m.papers)]));
+    } out.push(ml);
+  }
+  out.push(h('Used most now'), el('p', 'soft lead', 'Phrases in the most papers over the last four weeks.')); const b = el('ul', 'most'); b.append(...L.busy.map(x => { const l = el('li', '', x.phrase); l.append(el('span', 'num', pct(x.now, L.now))); return l; })); out.push(b);
+  const how = el('details', 'how'); how.append(el('summary', '', 'How this is counted'), el('p', '', 'Every paper listed on the archive counts, cross-lists included, by the day it was submitted. Everything is a share of the papers in its period, so a quiet week over a holiday doesn’t look like a trend. A phrase needs at least 10 papers, a share at least 1.6 times larger or smaller, and a change bigger than chance usually gives. Each paper has one topic, picked by the words it uses, so the topics are rough.')); out.push(how);
+  $('trends').replaceChildren(...out);
+}
+for (const f of ['hep-ph', 'hep-th']) $('f-' + f).onclick = () => { field = f; drawTrends(); };
+
 // ---------- drawing ----------
-const V = { 'for-you': ['v1', 't1', drawList], saved: ['v2', 't2', drawSaved], names: ['v3', 't3', drawNames], hidden: ['v4', 't4', drawHidden], 'one-by-one': ['v5', 't1', drawOne], settings: ['v7', 't7', () => {}] };
+const V = { 'for-you': ['v1', 't1', drawList], saved: ['v2', 't2', drawSaved], names: ['v3', 't3', drawNames], hidden: ['v4', 't4', drawHidden], 'one-by-one': ['v5', 't1', drawOne], trends: ['v6', 't6', drawTrends], settings: ['v7', 't7', () => {}] };
 let here = 'for-you', quiet = false;
 const spot = () => here === 'saved' && view !== 'list' ? view : here, scroller = () => wide.matches ? $('col') : document.scrollingElement || document.documentElement;
-const ids = () => [...new Set([...$(V[here][0]).querySelectorAll('.row')].map(x => x.dataset.id))];
+const ids = () => [...new Set([...$(V[here][0]).querySelectorAll('.row')].filter(x => x.closest('details')?.open !== false).map(x => x.dataset.id))];
 function paint() { if (D && dirty.delete(here)) V[here][2](); settle(); }
 
 // ---------- the open paper ----------
@@ -390,7 +461,7 @@ function route() {
   let h = location.hash.slice(1); const cut = h.indexOf('/'), id = cut > 0 ? h.slice(cut + 1) : ''; if (cut > 0) h = h.slice(0, cut); const sync = h === 'sync'; if (sync) h = 'settings';
   if (h === 'saved' || h === 'groups' || h === 'map') { const v = h === 'saved' ? 'list' : h; if (v !== view) dirty.add('saved'); view = v; h = 'saved'; } here = V[h] ? h : 'for-you'; if (here === 'one-by-one') past = [];
   for (const k in V) { $(V[k][0]).hidden = k !== here; $(V[k][1]).removeAttribute('aria-current'); } $(V[here][1]).setAttribute('aria-current', 'page');
-  document.body.classList.toggle('split', here !== 'one-by-one' && here !== 'settings' && !(here === 'saved' && view === 'map')); document.body.dataset.view = here; $('topics').hidden = here !== 'for-you';
+  document.body.classList.toggle('split', !['one-by-one', 'settings', 'trends'].includes(here) && !(here === 'saved' && view === 'map')); document.body.dataset.view = here; $('topics').hidden = here !== 'for-you';
   asked = okId(id); if (asked) opened = id; else if (!split()) opened = null; if (here === 'one-by-one') dirty.add(here); paint(); if (sync) { $('sync').open = true; $('sync').scrollIntoView(); }
 }
 let last = ''; const place = () => location.hash.slice(1).split('/')[0]; addEventListener('hashchange', () => { const p = place(), moved = p !== last; route(); last = place(); if (moved && p !== 'sync') scroller().scrollTo(0, 0); });
