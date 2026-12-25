@@ -66,6 +66,7 @@ Everything in the repository is public, including your co-author list. What you 
 ## The files
 - `update.py`: reads arXiv and INSPIRE, writes `docs/papers.json`
 - `topics.py`, `topics.json`: sort papers into topics
+- `keywords.py`: picks up to three keywords for each paper from its title and abstract, using phrases that other papers use too. Words to skip and words that can stand alone are at the top.
 - `cites.py`: reads references and citing papers from INSPIRE, writes `docs/citing.json`
 - `older.mjs`: builds the index of older papers
 - `trends.py`: counts what is rising and fading, writes `docs/trends.json`. The limits are at the top.

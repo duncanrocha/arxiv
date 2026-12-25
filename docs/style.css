@@ -50,6 +50,7 @@ button.tick,button.tick:hover{background:none}.tick:hover circle{stroke:var(--in
 .tile{flex:none;width:52px;height:52px;border-radius:13px;background:var(--c);color:var(--on);display:grid;place-items:center;font-size:18.5px;font-weight:700;font-variant-numeric:tabular-nums}
 .txt{flex:1;display:block}.txt>span{display:block}
 .ti{font-size:16px;line-height:1.32;font-weight:600;overflow-wrap:break-word}
+.txt>.kw{display:flex;flex-wrap:wrap;gap:0 7px;max-height:1.45em;overflow:hidden;font-size:13.5px;line-height:1.45;color:var(--ink);margin-top:4px}.kw span{white-space:nowrap}.kw span+span::before{content:'·';color:var(--soft);margin-inline-end:7px}
 .au,.tags{font-size:13.5px;line-height:1.4;color:var(--soft);margin-top:4px}.tags{color:var(--link);font-weight:500;margin-top:3px}
 mark{background:none;color:var(--ink);font-weight:700}
 .empty{background:var(--fill);border-radius:14px;padding:18px 20px;margin:16px}

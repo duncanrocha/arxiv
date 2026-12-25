@@ -5,7 +5,7 @@ No AI service is used. Only the Python standard library is needed.
 """
 import datetime as dt, gzip, html, json, os, re, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
-import cites, topics, trends
+import cites, keywords, topics, trends
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 API = "https://export.arxiv.org/api/query"
@@ -274,6 +274,8 @@ def save_papers(papers, prof, cfg, old, source, now, found=None, works=None, who
         a = cites.profiles(q["authors"], (who or {}).get(p["id"], []), same)
         if any(a):
             q["a"] = a
+        if p.get("k"):
+            q["k"] = p["k"]
         rows.append(q)
     head = dict(me=prof["me"], co=(who or {}).get("co", []), works=works or {}, inspire=cfg["inspire_author"], updated=now.isoformat(timespec="minutes"), source=source, days=cfg["days"], categories=cfg["categories"],
                 areas=cfg.get("coauthor_areas") or list(AREAS), coauthors=coauthors(prof),
@@ -330,6 +332,10 @@ def main():
     edge = (now.date() - dt.timedelta(days=cfg["days"])).isoformat()
     shown = [p for p in papers if p["date"] >= edge]
     found, works, who = references(shown, prof, cfg, now.date())
+    try:
+        keywords.add(shown, path("listings.json.gz"))
+    except Exception as e:
+        print("Keywords skipped:", repr(e), file=sys.stderr)
     save_papers(shown, prof, cfg, old, source, now, found, works, who)
     print(len(papers), "papers read")
     if source == "search":

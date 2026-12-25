@@ -83,7 +83,7 @@ function row(p, o = {}) {
   const cut = p.authors.length > 4 ? known3(p) : p.authors; cut.forEach((x, i) => { if (i) au.append(', '); au.append(hot(p, x) ? el('mark', '', x) : x); });
   const rest = p.authors.length - cut.length + (p.more || 0); if (rest) au.append(` and ${rest} more`);
   const tags = [r?.p.r?.to && here !== 'citing' && 'Cites you', p.seen && p.seen === D.updated.slice(0, 10) && 'New today', m.vote === 1 && 'Liked', m.vote === -1 && 'Disliked', m.saved && (here !== 'saved' ? (m.read ? 'Saved and read' : 'Saved') : m.read && !o.part && 'Read'), m.note && 'Has a note', o.note].filter(Boolean);
-  d.append(h, au); if (tags.length) d.append(el('span', 'tags', tags.join(', ')));
+  d.append(h, au); if (o.keys && p.k?.length) { const w = el('span', 'kw'); p.k.forEach((k, i) => w.append(i ? ' ' : '', el('span', '', k))); d.append(w); } if (tags.length) d.append(el('span', 'tags', tags.join(', ')));
   a.append(tile, d, el('span', 'sr', `${t.name}${r ? ', score ' + Math.round(r.order * 100) : ''}`)); a.href = '#' + spot() + '/' + p.id;
   a.addEventListener('click', e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); open(p.id, true, o.nest); });
   li.append(a); if (m.saved && here === 'saved') { const b = readBtn(p, m, true); li.append(b); } math(h); if (p.id === opened) a.setAttribute('aria-current', 'true'); return li;
@@ -171,7 +171,7 @@ const queue = () => chosen().filter(r => { const m = mark(r.p.id); return !m.vot
 function drawList() {
   drawTopics(); press($('f-co'), only === 'co');
   const rs = chosen(), out = [], left = queue().length; let n = 0;
-  for (const [k, t] of T) { const g = rs.filter(r => r.tier === k); if (!g.length) continue; n += g.length; out.push(el('h2', '', t), list(g.map(r => r.p))); }
+  for (const [k, t] of T) { const g = rs.filter(r => r.tier === k); if (!g.length) continue; n += g.length; out.push(el('h2', '', t), list(g.map(r => r.p), () => ({ keys: true }))); }
   $('list').replaceChildren(...(n ? out : [box('Nothing left here. Try a longer period, or look in Hidden.')]));
   $('go').textContent = left ? `Review ${left} one at a time` : 'Nothing left to review'; $('go').disabled = !left;
   for (const kind of ['boost', 'mute']) $('l-' + kind).replaceChildren(...topics[kind].map(t => { const l = el('li'), b = btn('Remove', () => change({ [`${kind}|${t.slug}`]: null }, `Removed ${quote(t.name)}.`)); b.setAttribute('aria-label', `Remove ${t.name}`); l.append(el('span', '', `${t.name} (${rows.filter(r => (kind === 'boost' ? r.up : r.muted).includes(t.name)).length})`), b); return l; }));
