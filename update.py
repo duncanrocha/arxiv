@@ -333,6 +333,30 @@ def build(papers, prof, cfg, old, source, now):
                 mine=[dict(id=p["id"], title=p["title"]) for p in prof["papers"]], coauthors=coauthors(prof), papers=out)
 
 
+def save_papers(papers, prof, cfg, old, source, now):
+    """docs/papers.json: everything the page needs to rank by itself. One paper to a line keeps the git history small."""
+    first = {p["id"]: p.get("seen", "") for p in (old or {}).get("papers", [])}
+    today = now.date().isoformat()
+    rows = []
+    for p in sorted(papers, key=lambda p: p["id"]):
+        if any(same(prof["me"], a) == 2 for a in p["authors"]):      # not your own
+            continue
+        q = dict(id=p["id"], title=p["title"], authors=p["authors"][:60], cat=p["cat"], date=p["date"],
+                 seen=first.get(p["id"], today) if first else "", abstract=p["abstract"])
+        if len(p["authors"]) > 60:
+            q["more"] = len(p["authors"]) - 60
+            q["authors"] += [a for a in p["authors"][60:] if any(same(n, a) == 2 for n in coauthors(prof))]
+        rows.append(q)
+    head = dict(updated=now.isoformat(timespec="minutes"), source=source, days=cfg["days"], categories=cfg["categories"],
+                areas=cfg.get("coauthor_areas") or list(AREAS), coauthors=coauthors(prof),
+                mine=[dict(id=p["id"], title=p["title"], abstract=p["abstract"]) for p in prof["papers"]]
+                + [dict(id="", title=t, abstract=t) for t in cfg.get("extra_topics", [])])
+    dump = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    with open(path("docs", "papers.json.tmp"), "w", encoding="utf-8") as f:
+        f.write(dump(head)[:-1] + ',"papers":[\n' + ",\n".join(map(dump, rows)) + "\n]}\n")
+    os.replace(path("docs", "papers.json.tmp"), path("docs", "papers.json"))
+
+
 def main():
     cfg, prof, old = load("config.json"), load("profile.json"), load("docs/data.json")
     now = dt.datetime.now(dt.timezone.utc)
@@ -356,6 +380,7 @@ def main():
             if p["date"] >= cut:
                 papers.setdefault(p["id"], dict(p, abstract=p.get("abstract", "")))
         papers = list(papers.values())
+    save_papers(papers, prof, cfg, load("docs/papers.json") or old, source, now)
     data = build(papers, prof, cfg, old, source, now)
     save("docs/data.json", data, separators=(",", ":"))
     print(f"{len(papers)} papers read, {sum('tier' in p for p in data['papers'])} on the list")
