@@ -13,7 +13,7 @@ for q in ["rebecca le*", "name.value:le* and name.value:rebecca", "name.value:Le
     d, t, c = get("authors?size=25&q=" + urllib.parse.quote(q) + "&fields=name,positions,arxiv_categories,control_number,ids"); out[q] = d
     print("Q", q, t, len(json.dumps(d)), d.get("error"), d.get("body"), d.get("hits", {}).get("total"), names(d)[:12], flush=True)
 P = json.load(open("docs/papers.json"))["papers"]; CO = json.load(open("profile.json"))
-want = [str(x) for x in (CO.get("coauthors") or [])][:12] + ["Maxim Pospelov", "Rebecca K. Leane", "Isaac R. Wang", "Bradley J. Kavanagh", "Tongyan Lin", "Dan Hooper", "Marco Cirelli", "Josef Pradler", "John F. Beacom", "Tracy R. Slatyer", "Pedro A. N. Machado", "Kevin J. Kelly"]
+want = sorted({a for p in CO["papers"] for a in p["authors"] if a != CO["me"]}) + ["Maxim Pospelov", "Rebecca K. Leane", "Isaac R. Wang", "Bradley J. Kavanagh", "Tongyan Lin", "Dan Hooper", "Marco Cirelli", "Josef Pradler", "John F. Beacom", "Tracy R. Slatyer", "Pedro A. N. Machado", "Kevin J. Kelly"]
 last = lambda n: n.split()[-1].lower()
 hit = [p for p in P if any(a in want for a in p["authors"])][:80]; print("PAPERS", len(hit), want, flush=True)
 seen = {}
