@@ -1,0 +1,42 @@
+name: Update the paper list
+on:
+  schedule:
+    # Weekdays, after arXiv's nightly announcement (4:41 and 8:41 AM Central in winter, an hour later in summer)
+    - cron: "41 10 * * 1-5"
+    - cron: "41 14 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Fetch and rank
+        run: python3 update.py
+      - name: Keep today's list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/data.json profile.json
+          git diff --cached --quiet || git commit -m "Update the paper list"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

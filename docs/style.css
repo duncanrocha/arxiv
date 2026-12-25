@@ -1,0 +1,57 @@
+@font-face{font-family:Literata;font-weight:400;src:url(lib/fonts/literata-latin-ext-400-normal.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF;font-display:swap}
+@font-face{font-family:Literata;font-weight:400;src:url(lib/fonts/literata-latin-400-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2212;font-display:swap}
+@font-face{font-family:Literata;font-weight:600;src:url(lib/fonts/literata-latin-ext-600-normal.woff2);unicode-range:U+0100-02FF,U+1E00-1EFF;font-display:swap}
+@font-face{font-family:Literata;font-weight:600;src:url(lib/fonts/literata-latin-600-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2212;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceef2);--soft:light-dark(#4d5462,#a9b1bf);--line:light-dark(#d9dde4,#2b313c);--band:light-dark(#0b4f8a,#0b3a66);--link:light-dark(#0b4f8a,#8fc1f0);--mark:light-dark(#c1121f,#ff8a8f);--fill:light-dark(#f3f5f8,#181d26)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Literata,Georgia,serif;overflow-x:clip}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+header{background:var(--band);color:#fff}
+.in{max-width:920px;margin:auto;padding-inline:20px}
+header .in{padding-top:30px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;font-weight:600;margin:0 0 8px}
+#stamp{margin:0 0 22px;color:#dbe8f5}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 18px;min-height:44px;display:flex;align-items:center;border-radius:8px 8px 0 0}
+nav a:focus-visible{outline-color:#fff;outline-offset:-5px}
+nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:600}
+main{padding-block:22px 48px}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:8px 14px}
+button{cursor:pointer}button[aria-pressed=true],button.main{background:var(--band);border-color:var(--band);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar label{margin-inline-start:auto;display:flex;gap:8px;align-items:center}
+h2{font-size:25px;line-height:1.2;margin:34px 0 4px;font-weight:600}
+h2+p{margin:0 0 6px}
+.soft{color:var(--soft);font-size:15px}
+ol,ul{list-style:none;margin:0;padding:0}
+.paper{padding:20px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:44px minmax(0,1fr)}
+.paper b.n{font-size:25px;line-height:1.2;color:var(--link);font-weight:600}
+.paper h3{font-size:20px;line-height:1.3;margin:0 0 4px;font-weight:600}
+.paper p{margin:6px 0 0;max-width:68ch}
+.paper .au{color:var(--soft);font-size:15px;margin:0}
+mark{background:none;color:var(--mark);font-weight:600}
+.plain{grid-template-columns:minmax(0,1fr)}
+form{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+form input{flex:1 1 220px}
+.who{border-top:2px solid var(--ink);margin-top:30px;padding-top:12px}
+.who .head{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}
+.who h2{margin:0;flex:1 1 200px}
+.who .paper{border-top:0;padding:14px 0 6px}
+.msg{min-height:1.6em;margin:4px 0;color:var(--soft);font-size:15px}
+.empty{background:var(--fill);border-radius:10px;padding:18px 20px;margin-top:18px}
+.empty p{margin:0}
+details{margin-top:34px;border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+summary::before{content:"+";width:1.2em}details[open] summary::before{content:"−"}
+details li{padding:4px 0}
+.cols{columns:2 220px}
+footer{color:var(--soft);font-size:14px;padding-bottom:36px}
+@media(max-width:520px){.paper{grid-template-columns:32px minmax(0,1fr)}.plain{grid-template-columns:minmax(0,1fr)}.bar label{margin:0}nav a{padding-inline:13px}}
+.paper details{margin:4px 0 0;border:0;padding:0}
+.paper summary{font-weight:400;color:var(--link);font-size:16px}
+.new{color:var(--mark);font-weight:600}
+.katex{font-size:1.05em}.katex-display{overflow-x:auto}
+.warn{background:var(--fill);border-radius:10px;padding:14px 18px;margin:0 0 16px}

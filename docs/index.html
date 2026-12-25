@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Duncan's paper list</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<header><div class="in">
+<h1>Duncan's paper list</h1>
+<p id="stamp">Loading your list</p>
+<nav aria-label="Views"><a href="#for-you" id="t1">For you</a><a href="#names" id="t2">Names I follow</a></nav>
+</div></header>
+<main class="in">
+<p class="warn" id="warn" role="status" hidden></p>
+<section id="v1" aria-labelledby="t1">
+<div class="bar" id="bar">
+<button id="f-all" aria-pressed="true">All</button>
+<button id="f-co" aria-pressed="false">Past co-authors</button>
+<label for="cat">Category <select id="cat"><option value="">All</option></select></label>
+<label for="span" style="margin:0">Submitted in the last <select id="span"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
+</div>
+<div id="list"></div>
+<details id="basis"><summary>What the ranking is based on</summary>
+<p>Each new paper's title and abstract are compared with yours, word by word, and papers by past co-authors move up. A score of 100 means as close to one of your papers as your own papers typically are to each other.</p>
+<p>Your papers on INSPIRE</p><ul id="mine"></ul>
+<p>Past co-authors</p><ul id="cos" class="cols"></ul></details>
+</section>
+<section id="v2" aria-labelledby="t2" hidden>
+<form id="add"><label for="who" style="flex:1 0 100%">Add a name to follow</label>
+<input id="who" autocomplete="off" maxlength="80" placeholder="First and last name"><button class="main">Follow</button></form>
+<p class="msg" id="msg" role="status"></p>
+<div id="names"></div>
+<p class="soft" style="margin-top:34px">Names are kept in this browser, for this web address only. To use them on another device or at a new address, export them here and import the file there.</p>
+<div class="bar"><button id="save">Export names</button><button id="load">Import names</button><button id="copy">Copy link with my names</button></div>
+<input type="file" id="file" accept=".txt,text/plain" aria-label="File of names to import" hidden>
+</section>
+</main>
+<footer class="in">Titles, authors and abstracts come from arXiv. This page isn't run or endorsed by arXiv.</footer>
+<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="app.js"></script>
+</body></html>

@@ -1,0 +1,134 @@
+{
+ "me": "Duncan Rocha",
+ "papers": [
+  {
+   "id": "",
+   "title": "Lepton Precision Experiments as Probes of New Physics",
+   "authors": [
+    "Duncan Rocha"
+   ],
+   "abstract": "This thesis explores the duality between the precision and discovery experimental strategies, with focused case studies in the phenomenology of the lepton sector. The complementarity of the two approaches is highlighted through an exploration of flavor violation in scenarios of extended Higgs sectors, and of theories in which the electron Yukawa is enhanced. In these cases, precision experiments offer probes that can help explore well-motivated scenarios, broadening experimental coverage of parameter space. Later, we describe cases where the paradigm can be inverted, in particular when precision experiments may be used to conduct discovery searches for intermediate-scale hidden sectors. Together, these studies highlight the blurring of the line that separates precision and discovery experimental search strategies."
+  },
+  {
+   "id": "2607.18372",
+   "title": "Probing the Cosmic Axion Background via Axion-Photon Conversion in Filaments",
+   "authors": [
+    "Matthew J. Baldwin",
+    "Gordan Krnjaic",
+    "Duncan Rocha"
+   ],
+   "abstract": "The cosmic axion background (CaB) is a hypothetical population of relativistic axions produced in the early universe. If the CaB is produced from dark matter decays, the axions in this population can convert to photons in the magnetic fields of cosmological filaments, resulting in an isotropic gamma ray background flux. We present new indirect detection constraints on the axion mass and axion-photon coupling, for GeV-TeV dark matter with a decay lifetime below $10^{30}$ sec, by comparing this flux against experimental data. We exclude significant parameter space for axion masses below $10^{-5}$~eV for a broad range of dark matter masses and lifetimes, assuming conservative filament magnetic field strengths ($\\sim 1$ nG). For large filament fields ($\\sim 100$ nG), our strategy also constrains a portion of the QCD-axion parameter space for TeV-scale dark matter masses."
+  },
+  {
+   "id": "2604.08651",
+   "title": "Primordial Neutron Stars",
+   "authors": [
+    "Gordan Krnjaic",
+    "Duncan Rocha",
+    "Huangyu Xiao"
+   ],
+   "abstract": "We propose a novel cosmological scenario in which baryonic neutron stars could plausibly form in the early universe. If baryogenesis initially produces an excessively-large baryon asymmetry, $Y_B \\gg 10^{-10},$ the baryonic mass inside the horizon can exceed the minimum neutron star mass before big bang nucleosynthesis (BBN). While this large asymmetry is present, non-relativistic baryons can dominate the universe and enhanced density perturbations on small scales can gravitationally collapse Hubble patches shortly after horizon re-entry. For some initial perturbations, just below the threshold for black hole formation, this collapse will be arrested only by nuclear pressure, possibly resulting in neutron star formation. Afterwards, there must be a large entropy injection to restore the observed baryon asymmetry, $Y_B \\sim 10^{-10}$, and preserve the successful predictions of standard BBN. Unlike neutron stars that form from stellar collapse, primordial neutron stars can, in principle, be as light as $\\sim 0.1 M_\\odot$, limited only by the nuclear equation of state."
+  },
+  {
+   "id": "2511.03222",
+   "title": "Filling the gap: hunting for vector bosons at the MUonE experiment with displaced decay signature",
+   "authors": [
+    "Duncan Rocha",
+    "Isaac R. Wang"
+   ],
+   "abstract": "The upcoming MUonE experiment aims to precisely measure the running of the fine structure constant via elastic muon-electron scattering, to shed light on the current tension in the muon's anomalous magnetic moment. In addition to its primary function as a precision experiment, MUonE also offers a unique testing ground to probe long-lived vector bosons. Such vector bosons can be produced via $\\mu e \\to \\mu e V$ or $\\mu N \\to \\mu N V$ scattering and decay into an electron/positron pair a few centimeters away from the interaction point. With its high-resolution tracking system and unique geometric design, MUonE is well-suited to reconstruct displaced vertices close to the target, allowing it to probe parameter space previously unattainable at colliders and longer-baseline beam dump experiments. We present a comprehensive study of the discovery potential of BSM vector boson mediators at the MUonE experiment. We show that MUonE can fill the long-standing gap in the parameter space of vector boson mediators with masses up to around 100 MeV."
+  },
+  {
+   "id": "2511.02642",
+   "title": "The price of a large electron Yukawa modification",
+   "authors": [
+    "Lukas Allwicher",
+    "Matthew McCullough",
+    "Sophie Renner",
+    "Duncan Rocha",
+    "Benjamin Smith"
+   ],
+   "abstract": "The theoretical implications of an electron Yukawa modification are considered in the context of a possible Higgs pole run at FCC-ee, aimed at bounding this coupling. We start from an effective field theory viewpoint, considering the impact of renormalisation group effects on related observables and also examining assumptions on the broader UV flavour structure. We then give an overview of the landscape of simplified models, investigating phenomenological constraints arising at higher orders. A short discussion of fine-tuning is also included."
+  },
+  {
+   "id": "2507.22975",
+   "title": "Gamma rays and gravitational waves from inelastic Higgs portal dark matter",
+   "authors": [
+    "Dan Hooper",
+    "Gordan Krnjaic",
+    "Duncan Rocha",
+    "Subhojit Roy"
+   ],
+   "abstract": "We explore a simple and predictive dark matter scenario involving a complex scalar field, $\\phi$, coupled to the Higgs portal with no additional field content. In the UV, the field possesses a global $U(1)$ symmetry which is broken by mass terms and Higgs portal interactions. In the mass basis, the complex field splits into a pair of real scalars with a small mass splitting (in analogy to pseudo-Dirac fermions), such that the Higgs portal acquires both diagonal and off-diagonal terms with respect to these eigenstates. In the parameter space where the off-diagonal interaction predominates, this scenario is safe from direct detection constraints. Moreover, this model provides a viable explanation for the longstanding Galactic Center gamma-ray excess. Additionally, this model influences the Higgs potential in a way that could facilitate a strong first-order electroweak phase transition in the early universe, potentially leading to a stochastic gravitational wave background that could fall within the reach of upcoming space-based detectors."
+  },
+  {
+   "id": "2410.13799",
+   "title": "Machine-Learning Analysis of Radiative Decays to Dark Matter at the LHC",
+   "authors": [
+    "Ernesto Arganda",
+    "Marcela Carena",
+    "Martín de los Rios",
+    "Andres D. Perez",
+    "Duncan Rocha",
+    "Rosa M. Sandá Seoane",
+    "Carlos E. M. Wagner"
+   ],
+   "abstract": "The search for weakly interacting matter particles (WIMPs) is one of the main objectives of the High Luminosity Large Hadron Collider (HL-LHC). In this work we use Machine-Learning (ML) techniques to explore WIMP radiative decays into a Dark Matter (DM) candidate in a supersymmetric framework. The minimal supersymmetric WIMP sector includes the lightest neutralino that can provide the observed DM relic density through its co-annihilation with the second lightest neutralino and lightest chargino. Moreover, the direct DM detection cross section rates fulfill current experimental bounds and provide discovery targets for the same region of model parameters in which the radiative decay of the second lightest neutralino into a photon and the lightest neutralino is enhanced. This strongly motivates the search for radiatively decaying neutralinos which, however, suffers from strong backgrounds. We investigate the LHC reach in the search for these radiatively decaying particles by means of cut-based and ML methods and estimate its discovery potential in this well-motivated, new physics scenario. We demonstrate that using ML techniques would enable access to most of the parameter space unexplored by other searches."
+  },
+  {
+   "id": "2409.00170",
+   "title": "Discovering Dark Matter with the MUonE Experiment",
+   "authors": [
+    "Gordan Krnjaic",
+    "Duncan Rocha",
+    "Isaac R. Wang"
+   ],
+   "abstract": "The MUonE experiment aims to extract the hadronic contribution to the muon anomalous magnetic moment from a precise measurement of the muon-electron differential scattering cross section. We show that MUonE can also discover thermal relic dark matter using only its nominal experimental setup. Our search strategy is sensitive to models of dark matter in which pairs of pseudo-Dirac fermions are produced in muon-nucleus scattering in the target, and the heavier state decays semi-visibly to yield dilepton pairs displaced downstream from the interaction point. This approach can probe sub-GeV thermal-relic dark matter whose cosmological abundance is governed by the same model parameters that set the MUonE signal strength. Furthermore, our results show that the downstream ECAL plays a key role in rejecting backgrounds for this search, thereby providing strong motivation for the MUonE to keep this component in the final experimental design."
+  },
+  {
+   "id": "2407.14598",
+   "title": "The non-relativistic effective field theory of dark matter-electron interactions",
+   "authors": [
+    "Gordan Krnjaic",
+    "Duncan Rocha",
+    "Tanner Trickle"
+   ],
+   "abstract": "Electronic excitations in atomic, molecular, and crystal targets are at the forefront of the ongoing search for light, sub-GeV dark matter (DM). In many light DM-electron interactions the energy and momentum deposited is much smaller than the electron mass, motivating a non-relativistic (NR) description of the electron. Thus, for any target, light DM-electron phenomenology relies on understanding the interactions between the DM and electron in the NR limit. In this work we derive the NR effective field theory (EFT) of general DM-electron interactions from a top-down perspective, starting from general high-energy DM-electron interaction Lagrangians. This provides an explicit connection between high-energy theories and their low-energy phenomenology in electron excitation based experiments. Furthermore, we derive Feynman rules for the DM-electron NR EFT, allowing observables to be computed diagrammatically, which can systematically explain the presence of in-medium screening effects in general DM models. We use these Feynman rules to compute absorption, scattering, and dark Thomson scattering rates for a wide variety of high-energy DM models."
+  },
+  {
+   "id": "2311.10829",
+   "title": "New $\\mu$ Forces From $\\nu_\\mu$ Sources",
+   "authors": [
+    "Cari Cesarotti",
+    "Yonatan Kahn",
+    "Gordan Krnjaic",
+    "Duncan Rocha",
+    "Joshua Spitz"
+   ],
+   "abstract": "Accelerator-based experiments reliant on charged pion and kaon decays to produce muon-neutrino beams also deliver an associated powerful flux of muons. Therefore, these experiments can additionally be sensitive to light new particles that preferentially couple to muons and decay to visible final states on macroscopic length scales. Such particles are produced through rare 3-body meson decays in the decay pipe or via muon scattering in the beam dump, and decay in a downstream detector. To demonstrate the potential of this search strategy, we recast existing MiniBooNE and MicroBooNE studies of neutral pion production in neutrino-induced neutral-current scattering to place new leading limits on light muon-philic scalar particles that decay to diphotons through loops of virtual muons. Our results exclude scalars of mass between 10 and 60 MeV in which this scenario resolves the muon $g-2$ anomaly. We also make projections for the sensitivity of SBND to these models and provide a road map for future neutrino experiments to perform dedicated searches for muon-philic forces."
+  },
+  {
+   "id": "2303.01523",
+   "title": "Lighting up the LHC with Dark Matter",
+   "authors": [
+    "Sebastian Baum",
+    "Marcela Carena",
+    "Tong Ou",
+    "Duncan Rocha",
+    "Nausheen R. Shah",
+    "Carlos E. M. Wagner"
+   ],
+   "abstract": "We show that simultaneously explaining dark matter and the observed value of the muon's magnetic dipole moment may lead to yet unexplored photon signals at the LHC. We consider the Minimal Supersymmetric Standard Model with electroweakino masses in the few-to-several hundred GeV range, and opposite sign of the Bino mass parameter with respect to both the Higgsino and Wino mass parameters. In such region of parameter space, the spin-independent elastic scattering cross section of a Bino-like dark matter candidate in direct detection experiment is suppressed by cancellations between different amplitudes, and the observed dark matter relic density can be realized via Bino-Wino co-annihilation. Moreover, the observed value of the muon's magnetic dipole moment can be explained by Bino and Wino loop contributions. Interestingly, radiative decays of Wino-like neutralinos into the lightest neutralino and a photon are enhanced, whereas decays into leptons are suppressed. While these decay patterns weaken the reach of multi-lepton searches at the LHC, the radiative decay opens a new window for probing dark matter at the LHC through the exploration of parameter space regions beyond those currently accessible. To complement the current electroweakino searches, we propose searching for a single (soft) photon plus missing transverse energy, accompanied by a hard initial state radiation jet."
+  },
+  {
+   "id": "2210.06487",
+   "title": "Freezing In Vector Dark Matter Through Magnetic Dipole Interactions",
+   "authors": [
+    "Gordan Krnjaic",
+    "Duncan Rocha",
+    "Anastasia Sokolenko"
+   ],
+   "abstract": "We study a simple model of vector dark matter that couples to Standard Model particles via magnetic dipole interactions. In this scenario, the cosmological abundance arises through the freeze-in mechanism and depends on the dipole coupling, the vector mass, and the reheat temperature. To ensure cosmological metastability, the vector must be lighter than the fermions to which it couples, but rare decays can still produce observable 3$\\gamma$ final states; two-body decays can also occur at one-loop with additional weak suppression, but are subdominant if the vector couples mainly to light fermions. For sufficiently heavy vectors, induced kinetic mixing with the photon can also yield additional two body decays to lighter fermions and predict indirect detection signals through final state radiation. We explore the implications of couplings to various flavors of visible particles and emphasize leptophilic dipoles involving electrons, muons, and taus, which offer the most promising indirect detection signatures through 3$\\gamma$, $e^+ e^- \\gamma$, and $\\mu^+ \\mu^- \\gamma$ decay channels. We also present constraints from current and past telescopes, and sensitivity projections for future missions including e-ASTROGAM and AMEGO."
+  }
+ ]
+}
