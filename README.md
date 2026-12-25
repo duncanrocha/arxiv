@@ -47,6 +47,8 @@ Papers by everyone you follow are in one list, newest first. While you type a na
 The page compares a paper's words with the last 30 days and with an index of the older listings, `docs/older.json`, which each run builds with `older.mjs` and publishes without storing it here. It also asks INSPIRE for the works that paper cites, and shows the closest. That request goes straight from your browser to INSPIRE, only when you press the button or open an older paper.
 
 ## How topics work
+Links can mark a paper in one tap: `#save/ID`, `#like/ID`, `#hide/ID` and `#read/ID` after the page's address, with an arXiv number for ID. Each opens the paper and offers an undo, and a second tap changes nothing. `#for-you/ID` only opens it.
+
 `topics.json` holds the topics, their colors and their words. A number after a word is its weight, and a word cut short with `~` matches longer ones. Each paper goes to the topic with the most points, with titles counting three times.
 
 ## How the Trends tab works
@@ -69,6 +71,7 @@ Everything in the repository is public, including your co-author list. What you 
 - `keywords.py`: picks up to three keywords for each paper from its title and abstract, using phrases that other papers use too. Words to skip and words that can stand alone are at the top.
 - `cites.py`: reads references and citing papers from INSPIRE, writes `docs/citing.json`
 - `older.mjs`: builds the index of older papers
+- `digest.mjs`: writes `docs/digest.json`, the newest batch in short, from published papers alone. `digest-state.json` holds what the last digest had seen.
 - `trends.py`: counts what is rising and fading, writes `docs/trends.json`. The limits are at the top.
 - `docs/rank.js`: ranking, groups and the map's layout. The numbers to adjust are at the top.
 - `docs/store.js`: what your browser keeps, and how two copies merge

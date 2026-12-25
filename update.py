@@ -3,7 +3,7 @@
 
 No AI service is used. Only the Python standard library is needed.
 """
-import datetime as dt, gzip, html, json, os, re, sys, time, unicodedata
+import collections, datetime as dt, gzip, html, json, os, re, statistics, sys, time, unicodedata, zoneinfo
 import urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 import cites, keywords, topics, trends
 
@@ -12,6 +12,7 @@ API = "https://export.arxiv.org/api/query"
 RSS = "https://rss.arxiv.org/rss/"
 INSPIRE = "https://inspirehep.net/api/literature"
 AGENT = "personal-paper-list/1.0 (runs once or twice a day)"
+EAST = zoneinfo.ZoneInfo("America/New_York")
 PAUSE = 5          # arXiv asks for at least 3 seconds between requests
 PAGE = 500
 WINDOW = 44        # days read on every run, a little more than the page shows
@@ -80,7 +81,7 @@ def parse_atom(raw):
                         authors=[squash(a.findtext("a:name", "", NS)) for a in e.findall("a:author", NS)],
                         cat=prim.get("term") if prim is not None else "",
                         cats=[c.get("term") for c in e.findall("a:category", NS)],
-                        date=e.findtext("a:published", "", NS)[:10]))
+                        date=e.findtext("a:published", "", NS)[:10], at=e.findtext("a:published", "", NS)[:20]))
     return out, int(root.findtext("o:totalResults", "0", NS) or 0)
 
 
@@ -114,10 +115,54 @@ def parse_rss(raw):
             day = dt.datetime.strptime(it.findtext("pubDate", "")[:16].strip(), "%a, %d %b %Y").date().isoformat()
         except ValueError:
             day = dt.date.today().isoformat()
+        cats = [c.text.strip() for c in it.findall("category") if c.text]
         out.append(dict(id=bare_id(it.findtext("guid", "") or it.findtext("link", "")), title=squash(it.findtext("title")),
-                        abstract=squash(m.group(1) if m else d), cat=it.findtext("category", ""), date=day,
+                        abstract=squash(m.group(1) if m else d), cat=cats[0] if cats else "", cats=cats, date=day, kind="cross" if "cross" in kind else "new",
                         authors=[squash(a) for a in it.findtext("dc:creator", "", NS).split(",") if a.strip()]))
     return out
+
+
+# ---------- the newest batch, for the digest ----------
+def batch_day(at):
+    """The weekday morning on which a paper sent at this time is normally listed. arXiv closes at 2 PM Eastern on weekdays."""
+    t = dt.datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(EAST)
+    day = t.date() + dt.timedelta(days=t.hour >= 14)
+    while day.weekday() > 4:                       # Friday afternoon to Monday afternoon closes on Monday
+        day += dt.timedelta(days=1)
+    return day + dt.timedelta(days=3 if day.weekday() == 4 else 1)
+
+
+def batch(papers, cfg, now):
+    """batch.json: which papers arXiv's feeds list as new today, and how many a batch usually has on that weekday."""
+    today, cats = now.astimezone(EAST).date(), cfg["categories"]
+    sent = {}
+    for p in papers:
+        if p.get("at"):
+            sent.setdefault(batch_day(p["at"]), []).append(p)
+    guess = lambda d: {c: {p["id"]: "new" if p["cat"] == c else "cross" for p in sent.get(d, []) if c in p.get("cats", [])} for c in cats}
+    out = dict(today=today.isoformat(), day="", source="feed", kinds={}, usual={})
+    try:
+        feeds = {c: parse_rss(get(RSS + c, tries=3)) for c in cats}
+        days = [p["date"] for f in feeds.values() for p in f]
+        if days:
+            out["day"] = max(days)
+            out["kinds"] = {c: {p["id"]: p["kind"] for p in f if p["date"] == out["day"]} for c, f in feeds.items()}
+            have = {p["id"] for p in papers}
+            for p in [p for f in feeds.values() for p in f if p["kind"] == "new" and p["id"] not in have]:      # the search can lag behind the feed
+                if p["id"] not in have:
+                    have.add(p["id"])
+                    papers.append(p)
+        print("Feeds:", out["day"] or "nothing listed", {c: collections.Counter(k.values()) for c, k in out["kinds"].items()})
+    except Exception as e:
+        print("Feeds skipped, going by the time papers were sent:", repr(e), file=sys.stderr)
+        out.update(source="estimate", day=today.isoformat() if sent.get(today) else "", kinds=guess(today) if sent.get(today) else {})
+    past = sorted(d for d in sent if d < min(today, dt.date.fromisoformat(out["day"] or out["today"])) and d > min(sent))      # the oldest is cut off by the window
+    if past:
+        out["last"] = dict(day=past[-1].isoformat(), kinds=guess(past[-1]))       # for the first digest, when it falls on a day without a batch
+    for wd in range(5):
+        same_day = [guess(d) for d in past if d.weekday() == wd]
+        out["usual"][wd] = {c: {k: statistics.median(sum(x == k for x in g[c].values()) for g in same_day) for k in ("new", "cross")} | {"of": len(same_day)} for c in cats} if same_day else {}
+    save("batch.json", out)
 
 
 def fetch(cfg, people, today):
@@ -329,6 +374,10 @@ def main():
             if p["date"] >= cut:
                 papers.setdefault(p["id"], dict(p, abstract=p.get("abstract", "")))
         papers = list(papers.values())
+    try:
+        batch(papers, cfg, now)
+    except Exception as e:
+        print("Batch skipped:", repr(e), file=sys.stderr)
     edge = (now.date() - dt.timedelta(days=cfg["days"])).isoformat()
     shown = [p for p in papers if p["date"] >= edge]
     found, works, who = references(shown, prof, cfg, now.date())

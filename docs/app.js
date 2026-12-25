@@ -19,6 +19,7 @@ const wide = matchMedia('(min-width:960px)'), split = () => wide.matches && docu
 const mark = id => M.get(id) || { folders: [], t: {} };
 let TR = null, CI = null;                       // the trends and the papers that cite you, once those tabs have been opened
 const extra = new Map(), take = p => { const q = extra.get(p.id); if (!q || (p.abstract && !q.abstract)) extra.set(p.id, p); return p; };      // papers from outside the last 30 days
+const citing = async () => { if (!CI) { const r = await fetch('citing.json', { cache: 'no-cache' }); if (!r.ok) throw r.status; const d = await r.json(); d.papers.forEach(p => take(p)); CI = d; } return CI; };
 const known = id => { const a = at.get(id)?.p, b = Store.paper(id), c = extra.get(id); return a || (b && !b.abstract && c?.abstract ? c : b) || c; };
 function refresh() {
   M = Store.marks(); names = Store.group('name').map(person); topics = { boost: Store.group('boost'), mute: Store.group('mute') };
@@ -477,6 +478,7 @@ async function abstract(p) {
   if (p.abstract) return p.abstract; const q = extra.get(p.id); if (q?.abstract) return q.abstract; if (!okId(p.id)) return '';
   try { const m = (await ask(`arxiv/${p.id}?fields=abstracts.value`)).metadata, t = tidyText(m.abstracts?.[0]?.value); if (t) extra.set(p.id, { ...p, abstract: t }); return t; } catch { return ''; }
 }
+const fromOld = ([id, title, au, more, cat, date, k]) => take({ id, title, authors: au.split('; '), ...(more ? { more } : {}), cat, date, topic: D.topics[k]?.id || '' });
 let OLD = null; const near = new Map();      // the index of older papers; what was found for each paper
 async function older() {
   if (OLD) return OLD; const r = await fetch('older.json', { cache: 'no-cache' }); if (!r.ok) throw r.status; const d = await r.json(), at1 = new Map(d.terms.map((t, i) => [t, i]));
@@ -493,7 +495,7 @@ async function find(p) {                      // three searches, each shown as s
     const s = new Float64Array(o.papers.length), w = []; let size = 0;
     for (const [t, n] of Rank.terms(full)) { const k = o.at.get(t), x = (1 + Math.log(n)) * (k === undefined ? 9 : o.idf[k] / 100) * (t.includes(' ') ? 1.3 : 1); size += x * x; if (k !== undefined) w.push([k, x]); }
     size = Math.sqrt(size) || 1; for (const [k, x] of w) { const l = o.post.get(k); if (l) for (let i = 0; i < l.length; i += 2) s[l[i]] += x / size * l[i + 1] / 1000; }
-    show(1, best6(s, i => { const [id, title, au, more, cat, date, k] = o.papers[i]; return skip.has(id) ? null : take({ id, title, authors: au.split('; '), ...(more ? { more } : {}), cat, date, topic: D.topics[k]?.id || '' }); }));
+    show(1, best6(s, i => { return skip.has(o.papers[i][0]) ? null : fromOld(o.papers[i]); }));
   }).catch(() => show(1, null));
   (async () => {                               // the oldest ones come from what it cites
     const refs = [...new Set(((await ask(`arxiv/${p.id}?fields=references.record`)).metadata.references || []).map(x => x.record?.$ref.split('/').at(-1)).filter(Boolean))].slice(0, 240), set = [];
@@ -520,7 +522,7 @@ let citedOne = '';
 function drawCiting() {
   if (!CI) {
     $('citing').replaceChildren(box('Loading the papers that cite you.'));
-    fetch('citing.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => { CI = d; d.papers.forEach(p => take(p)); dirty.add('citing'); if (here === 'citing') paint(); }).catch(() => { $('citing').replaceChildren(box('These couldn’t be loaded. Reload the page to try again.')); });
+    citing().then(() => { dirty.add('citing'); if (here === 'citing') paint(); }).catch(() => { $('citing').replaceChildren(box('These couldn’t be loaded. Reload the page to try again.')); });
     return;
   }
   const sel = $('cited'), n = k => CI.papers.filter(p => p.to.includes(k)).length, own = D.mine.map((m, k) => [k, n(k), m.title]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), short = t => { t = t.replace(/\\([A-Za-z]+)/g, '$1').replace(/[${}_^\\]/g, ''); return t.length > 70 ? t.slice(0, 67).replace(/ \S*$/, '') + '…' : t; };
@@ -605,6 +607,27 @@ for (const f of ['hep-ph', 'hep-th']) $('f-' + f).onclick = () => { field = f; d
 // ---------- drawing ----------
 const V = { 'for-you': ['v1', 't1', drawList], saved: ['v2', 't2', drawSaved], names: ['v3', 't3', drawNames], hidden: ['v4', 't4', drawHidden], 'one-by-one': ['v5', 't1', drawOne], citing: ['v8', 't8', drawCiting], trends: ['v6', 't6', drawTrends], settings: ['v7', 't7', () => {}] };
 let here = 'for-you', quiet = false;
+// ---------- links that mark a paper: #save/ID, #like/ID, #hide/ID and #read/ID ----------
+// Each one opens the paper and marks it once. The address then becomes the paper's own, so that a reload or Back
+// marks nothing, and a link never takes a mark off. #for-you/ID only opens it.
+const MARKS = { save: ['saved', 'Saved.', 'already saved'], like: ['vote', 'Liked.', 'already liked'], hide: ['hidden', 'Moved to Hidden.', 'already hidden'], read: ['read', 'Marked as read.', 'already marked as read'] };
+let wanted = null;                             // what a link asked for, until the papers are here
+const bare = i => { let s = i; try { s = decodeURIComponent(i); } catch {} return s.trim().replace(/^arxiv:/i, '').replace(/v\d{1,3}$/, ''); };
+async function carry() {
+  if (!wanted || !D) return; const { what, id } = wanted; wanted = null;
+  if (!okId(id)) { history.replaceState(null, '', '#for-you'); return say('That link doesn’t hold an arXiv number, so nothing was changed.'); }
+  if (!known(id)) { say('Looking for that paper.'); try { await citing(); } catch {} if (!known(id)) try { const x = (await older()).papers.find(x => x[0] === id); if (x) fromOld(x); } catch {} }
+  const p = known(id); if (!p) { if (location.hash.endsWith('/' + id)) { asked = false; opened = null; history.replaceState(null, '', '#for-you'); settle(); } return say(`${id} isn’t among the papers this page knows, so nothing was changed.`); }
+  if (what) {
+    const m = mark(id), [key, done, already] = MARKS[what], facts = {};
+    if (what === 'like' ? m.vote !== 1 : !m[key]) facts[K(p, key)] = 1;
+    if (what === 'read' && !m.saved) facts[K(p, 'saved')] = 1;
+    if (what === 'like' && m.vote === -1 && m.hidden) facts[K(p, 'hidden')] = null;      // a dislike had put it there
+    if (Object.keys(facts).length) change(facts, what === 'read' && !m.saved ? 'Saved and marked as read.' : done, [p]); else say(`This paper is ${already}.`);
+  } else if ($('toast').textContent.startsWith('Looking')) $('toast').hidden = true;
+  asked = true; opened = id; if (location.hash.slice(1).split('/')[0] in MARKS || location.hash.endsWith('/' + id)) history.replaceState(null, '', '#for-you/' + id); settle();
+}
+
 const spot = () => here === 'saved' && view !== 'list' ? view : here, scroller = () => wide.matches ? $('col') : document.scrollingElement || document.documentElement;
 const ids = () => [...new Set([...$(V[here][0]).querySelectorAll('.row')].filter(x => x.closest('details')?.open !== false).map(x => x.dataset.id))];
 function paint() { if (D && dirty.delete(here)) V[here][2](); settle(); }
@@ -669,10 +692,11 @@ function route() {
     if (got.length) $('msg').replaceChildren('This link holds: ' + got.map(x => x.split('~')[0]).join(', ') + '. ', btn(`Add ${count(got.length, 'name')}`, () => { $('msg').textContent = ''; const { n, c } = follow(got); n ? change(c, `Added ${count(n, 'name')}.`) : say('You already follow all of these.'); }, 'main'));
   }
   let h = location.hash.slice(1); const cut = h.indexOf('/'), id = cut > 0 ? h.slice(cut + 1) : ''; if (cut > 0) h = h.slice(0, cut); const sync = h === 'sync'; if (sync) h = 'settings';
+  if (Object.hasOwn(MARKS, h)) { wanted = { what: h, id: bare(id) }; h = 'for-you'; } else if (h === 'for-you' && id && !(D && known(id))) wanted = { what: '', id: bare(id) }; else wanted = null;
   if (h === 'saved' || h === 'groups' || h === 'map') { const v = h === 'saved' ? 'list' : h; if (v !== view) dirty.add('saved'); view = v; h = 'saved'; } here = V[h] ? h : 'for-you'; if (here === 'one-by-one') past = [];
   for (const k in V) { $(V[k][0]).hidden = k !== here; $(V[k][1]).removeAttribute('aria-current'); } $(V[here][1]).setAttribute('aria-current', 'page');
   document.body.classList.toggle('split', !['one-by-one', 'settings', 'trends'].includes(here) && !(here === 'saved' && view === 'map')); document.body.dataset.view = here; $('topics').hidden = here !== 'for-you';
-  asked = okId(id); if (asked) opened = id; else if (!split()) opened = null; if (here === 'one-by-one') dirty.add(here); paint(); if (sync) { $('sync').open = true; $('sync').scrollIntoView(); }
+  asked = okId(id) && !wanted?.what; if (asked) opened = id; else if (!split()) opened = null; if (here === 'one-by-one') dirty.add(here); paint(); if (sync) { $('sync').open = true; $('sync').scrollIntoView(); } carry();
 }
 let last = ''; const place = () => location.hash.slice(1).split('/')[0]; addEventListener('hashchange', () => { const p = place(), moved = p !== last; route(); last = place(); if (moved && p !== 'sync') scroller().scrollTo(0, 0); });
 
@@ -724,6 +748,6 @@ fetch('papers.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.statu
   for (const c of [...new Set(rows.filter(r => r.tier).map(r => r.p.cat))].sort()) $('cat').append(new Option(c, c));
   $('mine').replaceChildren(...d.mine.filter(p => p.title !== p.abstract).map(p => { const l = el('li'); l.append(link(p.id, p.title)); return math(l); }));
   $('cos').replaceChildren(...d.coauthors.map(c => el('li', '', c)));
-  for (const k in V) dirty.add(k); tabs(); paint(); if (location.hash === '#sync') $('sync').scrollIntoView();
+  for (const k in V) dirty.add(k); tabs(); paint(); carry(); if (location.hash === '#sync') $('sync').scrollIntoView();
 }).catch(e => { console.error(e); $('stamp').textContent = 'Your list couldn’t be loaded'; $('list').replaceChildren(box('Reload the page to try again.')); });
 }
