@@ -4,38 +4,82 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css">
 </head><body>
 <header><div class="in">
 <h1>Duncan's paper list</h1>
 <p id="stamp">Loading your list</p>
-<nav aria-label="Views"><a href="#for-you" id="t1">For you</a><a href="#names" id="t2">Names I follow</a></nav>
+<nav aria-label="Views"><a href="#for-you" id="t1">For you</a><a href="#saved" id="t2">Saved</a><a href="#names" id="t3">Names<span class="wide"> I follow</span></a><a href="#hidden" id="t4">Hidden</a></nav>
 </div></header>
 <main class="in">
 <p class="warn" id="warn" role="status" hidden></p>
+
 <section id="v1" aria-labelledby="t1">
 <div class="bar" id="bar">
+<button class="main" id="go">Review one at a time</button>
 <button id="f-all" aria-pressed="true">All</button>
 <button id="f-co" aria-pressed="false">Past co-authors</button>
 <label for="cat">Category <select id="cat"><option value="">All</option></select></label>
-<label for="span" style="margin:0">Submitted in the last <select id="span"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
+<label for="span">Last <select id="span"><option value="3">3 days</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
 </div>
+<details id="tune"><summary>Topics to boost or mute<span id="tuned" class="soft"></span></summary>
+<div class="two">
+<form data-kind="boost"><label for="boost">Move papers up when they mention</label><input id="boost" autocomplete="off" maxlength="80" placeholder="electron Yukawa"><button>Boost</button><ul class="chips" id="l-boost"></ul></form>
+<form data-kind="mute"><label for="mute">Leave papers out when they mention</label><input id="mute" autocomplete="off" maxlength="80" placeholder="lattice QCD"><button>Mute</button><ul class="chips" id="l-mute"></ul></form>
+</div>
+<p class="soft">A phrase counts when it appears in the title or abstract. Muted papers wait in the Hidden tab.</p></details>
 <div id="list"></div>
 <details id="basis"><summary>What the ranking is based on</summary>
-<p>Each new paper's title and abstract are compared with yours, word by word, and papers by past co-authors move up. A score of 100 means as close to one of your papers as your own papers typically are to each other.</p>
+<p>Each new paper's title and abstract are compared with yours, word by word. Papers you like count almost as much as your own, so similar ones move up. Papers you dislike push similar ones down. Papers by past co-authors, and topics you boost, move up too. A score of 100 means as close to one of your papers as your own papers typically are to each other.</p>
 <p>Your papers on INSPIRE</p><ul id="mine"></ul>
 <p>Past co-authors</p><ul id="cos" class="cols"></ul></details>
 </section>
+
+<section id="v5" aria-label="Review one at a time" hidden>
+<div class="bar"><a href="#for-you">Back to the list</a><span id="left" class="soft" role="status"></span></div>
+<div id="one"></div>
+<div class="keys" id="keys">
+<button data-do="skip">Skip <kbd>X</kbd></button><button data-do="like">Like <kbd>L</kbd></button><button data-do="save">Save <kbd>S</kbd></button><button data-do="dislike">Dislike <kbd>D</kbd></button><button data-do="undo" id="back">Undo <kbd>U</kbd></button>
+</div>
+<p class="soft">Each paper you go through moves to the Hidden tab. Saved ones are also in Saved.</p>
+</section>
+
 <section id="v2" aria-labelledby="t2" hidden>
-<form id="add"><label for="who" style="flex:1 0 100%">Add a name to follow</label>
+<div class="bar" id="s-bar">
+<button id="s-list" aria-pressed="true">List</button><button id="s-groups" aria-pressed="false">Suggested groups</button><button id="s-map" aria-pressed="false">Map</button>
+<label for="folder" id="s-folder">Folder <select id="folder"></select></label>
+</div>
+<div class="bar" id="s-tools">
+<form id="mk"><input id="mk-name" aria-label="Name of the new folder" autocomplete="off" maxlength="60" placeholder="New folder"><button>Add folder</button></form>
+<button id="rename">Rename folder</button><button id="drop">Delete folder</button>
+<button id="bib-copy">Copy BibTeX</button><button id="bib">Download BibTeX</button>
+</div>
+<div id="saved"></div>
+</section>
+
+<section id="v3" aria-labelledby="t3" hidden>
+<form id="add"><label for="who">Add a name to follow</label>
 <input id="who" autocomplete="off" maxlength="80" placeholder="First and last name"><button class="main">Follow</button></form>
 <p class="msg" id="msg" role="status"></p>
 <div id="names"></div>
-<p class="soft" style="margin-top:34px">Names are kept in this browser, for this web address only. To use them on another device or at a new address, export them here and import the file there.</p>
-<div class="bar"><button id="save">Export names</button><button id="load">Import names</button><button id="copy">Copy link with my names</button></div>
-<input type="file" id="file" accept=".txt,text/plain" aria-label="File of names to import" hidden>
+<p style="margin-top:30px"><button id="copy">Copy link with my names</button></p>
 </section>
+
+<section id="v4" aria-labelledby="t4" hidden>
+<div class="bar">
+<button data-show="all" aria-pressed="true">All</button><button data-show="dislike" aria-pressed="false">Disliked</button><button data-show="mute" aria-pressed="false">Muted topics</button>
+<label for="find">Find <input id="find" type="search" autocomplete="off" placeholder="Title or author"></label>
+</div>
+<div id="hidden"></div>
+</section>
+
+<details id="data"><summary>Back up or move your data</summary>
+<p>Your likes, saved and hidden papers, folders, notes, topics and names are kept in this browser, for this web address only. To use them on another device, export them here and import the file there. Importing adds to what's there, and the latest change to anything wins.</p>
+<div class="bar"><button id="save">Export everything</button><button id="load">Import</button></div>
+<input type="file" id="file" accept=".json,.txt,application/json,text/plain" aria-label="Backup file to import" hidden></details>
 </main>
 <footer class="in">Titles, authors and abstracts come from arXiv. This page isn't run or endorsed by arXiv.</footer>
-<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="app.js"></script>
+<div id="toast" role="status" hidden></div>
+<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js"></script><script src="store.js"></script><script src="app.js"></script>
 </body></html>

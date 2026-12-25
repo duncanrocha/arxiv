@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Fetch new arXiv papers, rank them against your own papers, write docs/data.json.
+"""Fetch new arXiv papers and write docs/papers.json. The page itself ranks them (docs/rank.js).
 
-No AI service is used: the score is plain word overlap (TF-IDF cosine similarity).
-Only the Python standard library is needed.
+No AI service is used. Only the Python standard library is needed.
 """
-import collections, datetime as dt, html, json, math, os, re, sys, time, unicodedata
+import datetime as dt, html, json, os, re, sys, time, unicodedata
 import urllib.error, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -16,7 +15,6 @@ PAUSE = 5          # arXiv asks for at least 3 seconds between requests
 PAGE = 500
 NS = {"a": "http://www.w3.org/2005/Atom", "x": "http://arxiv.org/schemas/atom",
       "o": "http://a9.com/-/spec/opensearch/1.1/", "dc": "http://purl.org/dc/elements/1.1/"}
-CLOSE, RELATED, BONUS = 0.80, 0.50, 0.25
 
 
 def path(*p):
@@ -183,124 +181,7 @@ def same(a, b):
     return 1 if (len(x[0]) == 1 or len(y[0]) == 1) and x[0][0] == y[0][0] else 0
 
 
-def who(people, paper):
-    return [n for n in people if any(same(n, a) == 2 for a in paper["authors"])]
-
-
-# ---------- ranking ----------
-STOP = set("""a about machine learning additional searching motivating above across after against all allow allowing almost along also although among an analysis and any approach approximately
-are arise around as associated at based be because become been before being below best between beyond both but by calculate calculation can case cases
-certain compare compared comparison complementary compute conclude consider considered considering consistent contribution contributions could corresponding
-current currently data demonstrate depend dependence derive derived describe described description detail determine develop different discuss discussion do does due
-during each effect effects either employ enable enhance enhanced especially estimate even evaluate examine existing expected explore exploring extend extended far
-few find finding first five focus following for form found four framework from full function further furthermore future general generally give given gives good great
-had has have having here high higher highlight how however identify if impact implication implications important improve in include included includes including
-increase indicate induced interesting interestingly into introduce investigate investigated involving is it its itself just key know known large larger later
-lead leading leads less level like limited low lower made main make many may method methods might model models more moreover most motivate motivated much must nature near
-new no non nor not novel now number observable observables observed obtain obtained obtaining of often on one only open or order other our out over own paper particular
-particularly per perform performed phenomenology physics play point possible possibility potential potentially predict predicted prediction predictions presence
-present presented previous previously prior process processes produce produced production promising propose proposed provide provided provides providing purpose
-quantity range reach realistic recent recently region regions related relation relative relevant require required respect respectively respective result resulting results reveal
-review role same scale scales scenario scenarios second see sensitive set several short should show showing shown shows significant significantly similar simple
-simply simultaneously since single situation small smaller so some specific standard state states strategy strong strongly structure studied studies study
-subsequently such sufficiently suggest suggests suitable system systems take taken technique techniques than that the their them then theoretical theory
-there thereby therefore these they this those though three through throughout thus to together toward towards two type typical under understand understanding unique
-unlike until up upcoming upon use used useful using value values various very via viable was way we well were what when where whereas whether which while who whose wide will
-with within without work would yet yield yields you your arxiv abstract parameter parameters space mass masses energy coupling couplings interaction interactions
-big down rely start starting real acquire target targets body final pair pairs field fields light close variety addition help helps experiment experiments experimental particle particles search searches constraint constraints limit limits bound bounds probe probes probing sensitivity detection
-detector detectors signal signals background backgrounds gev mev tev kev times sim rm cal mathrm mathcal text left right frac sqrt""".split())
-SHORT = {"dm": "dark matter", "wimp": "wimp", "alp": "axion", "alps": "axion", "axions": "axion", "eft": "effective field theory", "smeft": "effective field theory",
-         "gw": "gravitational wave", "gws": "gravitational wave", "pbh": "primordial black hole", "pbhs": "primordial black hole",
-         "μ": "muon", "flavour": "flavor", "flavours": "flavor", "hl": "", "ml": "machine learning"}
-
-
-def words(text):
-    t = unicodedata.normalize("NFKC", text)
-    t = re.sub(r"\\(?:mathrm|mathcal|mathbf|text|rm|cal|bf|it|boldsymbol|mathbb)\b", " ", t)
-    t = re.sub(r"\\([A-Za-z]+)", r" \1 ", t)
-    t = strip_accents(re.sub(r"[_^{}$~]", " ", t)).lower()
-    out = []
-    for w in re.findall(r"[a-zμ]+(?:'s)?", t):
-        w = w.replace("'s", "")
-        for v in SHORT.get(w, w).split():
-            if len(v) < 3 or v in STOP:
-                out.append(None)
-                continue
-            if v.endswith("ies") and len(v) > 4:
-                v = v[:-3] + "y"
-            elif v.endswith("s") and not v.endswith(("ss", "us", "is")) and len(v) > 3 and v != "higgs":
-                v = v[:-1]
-            out.append(None if v in STOP else v)
-    return out
-
-
-def terms(paper):
-    c = collections.Counter()
-    for text, weight in ((paper["title"], 3), (paper["abstract"], 1)):
-        w = words(text)
-        for i, x in enumerate(w):
-            if x:
-                c[x] += weight
-                if i + 1 < len(w) and w[i + 1] and w[i + 1] != x:
-                    c[x + " " + w[i + 1]] += weight
-    return c
-
-
-def vector(c, idf, unseen):
-    v = {t: (1 + math.log(n)) * idf.get(t, unseen) * (1.3 if " " in t else 1) for t, n in c.items()}
-    size = math.sqrt(sum(x * x for x in v.values())) or 1
-    return {t: x / size for t, x in v.items()}
-
-
-def cosine(a, b):
-    if len(a) > len(b):
-        a, b = b, a
-    return sum(x * b[t] for t, x in a.items() if t in b)
-
-
 AREAS = ("hep-", "astro-ph", "gr-qc", "nucl-", "physics.ins-det")
-
-
-def rank(papers, prof, extra=(), areas=AREAS):
-    mine = [dict(p) for p in prof["papers"]] + [dict(id="", title=t, abstract=t, authors=[]) for t in extra]
-    ct, cm = [terms(p) for p in papers], [terms(p) for p in mine]
-    n = len(ct) + len(cm)
-    df = collections.Counter(t for c in ct + cm for t in c)
-    # Rare words count for more, and so do words that run through several of your papers.
-    yours = collections.Counter(t for c in cm for t in c)
-    idf = {t: math.log((n + 1) / (k + 0.5)) * (1 + 0.25 * math.log(yours[t] or 1)) for t, k in df.items()}
-    unseen = math.log((n + 1) / 0.5)
-    vt, vm = [vector(c, idf, unseen) for c in ct], [vector(c, idf, unseen) for c in cm]
-
-    def closeness(sims):   # mostly the best match, a little of the next two
-        s = sorted(sims, reverse=True) + [0, 0, 0]
-        return 0.7 * s[0] + 0.2 * s[1] + 0.1 * s[2]
-    # The yardstick: how alike your own papers are to each other.
-    own = sorted(closeness([cosine(a, b) for j, b in enumerate(vm) if j != i]) for i, a in enumerate(vm))
-    yard = (own[len(own) // 2] if own else 0) or 0.1
-    people = coauthors(prof)
-    for p, v in zip(papers, vt):
-        sims = [cosine(v, m) for m in vm]
-        s = closeness(sims) / yard
-        p["score"] = round(s, 3)
-        # Other fields have namesakes, so a co-author counts only in the areas you list.
-        near_field = p["cat"].startswith(tuple(areas))
-        p["collab"] = [a for a in p["authors"] if near_field and any(same(n, a) == 2 for n in people)]
-        order = sorted(range(len(sims)), key=lambda i: -sims[i])[:1]
-        p["near"] = [mine[i]["id"] or mine[i]["title"] for i in order if sims[i] > 0]
-        shared = collections.Counter()
-        for i in order:
-            for t, x in v.items():
-                if t in vm[i]:
-                    shared[t] += x * vm[i][t]
-        pick = []
-        for t, _ in shared.most_common(14):
-            if not any(set(t.split()) & set(q.split()) for q in pick):
-                pick.append(t)
-        p["terms"] = pick[:4]
-        p["tier"] = "close" if s >= CLOSE else "related" if s >= RELATED else "coauthor" if p["collab"] else ""
-        p["order"] = round(s + (BONUS if p["collab"] else 0), 3)
-    return sorted(papers, key=lambda p: (-p["order"], p["id"]))
 
 
 def coauthors(prof):
@@ -315,24 +196,6 @@ def coauthors(prof):
 
 
 # ---------- writing the site's data ----------
-def build(papers, prof, cfg, old, source, now):
-    first = {p["id"]: p.get("seen") for p in (old or {}).get("papers", [])}
-    today = now.date().isoformat()
-    papers = [p for p in papers if not any(same(prof["me"], a) == 2 for a in p["authors"])]   # not your own
-    ranked = rank(papers, prof, cfg.get("extra_topics", []), cfg.get("coauthor_areas") or AREAS)
-    out = []
-    for n, p in enumerate(ranked):
-        q = dict(id=p["id"], title=p["title"], authors=p["authors"][:60], cat=p["cat"], date=p["date"],
-                 seen=first.get(p["id"], today) if first else "")
-        if len(p["authors"]) > 60:
-            q["more"] = len(p["authors"]) - 60
-        if p["tier"] and (n < cfg["keep_ranked"] or p["collab"]):
-            q.update(tier=p["tier"], order=p["order"], near=p["near"], terms=p["terms"], collab=p["collab"], abstract=p["abstract"])
-        out.append(q)
-    return dict(updated=now.isoformat(timespec="minutes"), source=source, days=cfg["days"], categories=cfg["categories"],
-                mine=[dict(id=p["id"], title=p["title"]) for p in prof["papers"]], coauthors=coauthors(prof), papers=out)
-
-
 def save_papers(papers, prof, cfg, old, source, now):
     """docs/papers.json: everything the page needs to rank by itself. One paper to a line keeps the git history small."""
     first = {p["id"]: p.get("seen", "") for p in (old or {}).get("papers", [])}
@@ -344,8 +207,9 @@ def save_papers(papers, prof, cfg, old, source, now):
         q = dict(id=p["id"], title=p["title"], authors=p["authors"][:60], cat=p["cat"], date=p["date"],
                  seen=first.get(p["id"], today) if first else "", abstract=p["abstract"])
         if len(p["authors"]) > 60:
-            q["more"] = len(p["authors"]) - 60
-            q["authors"] += [a for a in p["authors"][60:] if any(same(n, a) == 2 for n in coauthors(prof))]
+            late = [a for a in p["authors"][60:] if any(same(n, a) == 2 for n in coauthors(prof))]
+            q["authors"] += late
+            q["more"] = len(p["authors"]) - 60 - len(late)
         rows.append(q)
     head = dict(updated=now.isoformat(timespec="minutes"), source=source, days=cfg["days"], categories=cfg["categories"],
                 areas=cfg.get("coauthor_areas") or list(AREAS), coauthors=coauthors(prof),
@@ -358,7 +222,7 @@ def save_papers(papers, prof, cfg, old, source, now):
 
 
 def main():
-    cfg, prof, old = load("config.json"), load("profile.json"), load("docs/data.json")
+    cfg, prof, old = load("config.json"), load("profile.json"), load("docs/papers.json")
     now = dt.datetime.now(dt.timezone.utc)
     before = len(prof["papers"])
     prof = refresh_profile(cfg, prof)
@@ -374,16 +238,14 @@ def main():
         papers = {p["id"]: p for c in cfg["categories"] for p in parse_rss(get(RSS + c, tries=3))}
         if not papers:
             sys.exit("arXiv sent nothing. The last list stays up.")
-        # keep the older papers that the last run ranked
+        # keep the older papers from the last run
         cut = (now.date() - dt.timedelta(days=cfg["days"])).isoformat()
         for p in (old or {}).get("papers", []):
             if p["date"] >= cut:
                 papers.setdefault(p["id"], dict(p, abstract=p.get("abstract", "")))
         papers = list(papers.values())
-    save_papers(papers, prof, cfg, load("docs/papers.json") or old, source, now)
-    data = build(papers, prof, cfg, old, source, now)
-    save("docs/data.json", data, separators=(",", ":"))
-    print(f"{len(papers)} papers read, {sum('tier' in p for p in data['papers'])} on the list")
+    save_papers(papers, prof, cfg, old, source, now)
+    print(len(papers), "papers read")
 
 
 if __name__ == "__main__":

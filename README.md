@@ -1,6 +1,6 @@
 # Duncan's paper list
 
-A page that ranks new hep-ph and hep-th papers by how close they are to your own, and shows papers by names you follow.
+A page that ranks new hep-ph and hep-th papers by how close they are to your own and to the ones you like. It keeps saved papers in folders, on a map and as BibTeX, lets you review new papers one at a time, and shows papers by names you follow.
 It runs by itself on GitHub. No Claude or other AI service is involved.
 
 ## Set it up
@@ -13,16 +13,17 @@ If a run says it may not push, go to Settings > Actions > General and allow "Rea
 
 ## Move it to your own domain
 No address is written into the files, so nothing here changes.
-1. On the page, open **Names I follow** and press **Export names**. Browsers keep names per address, so they don't move by themselves.
+1. On the page, open **Back up or move your data** and press **Export everything**. Browsers keep your data per address, so it doesn't move by itself.
 2. In **Settings > Pages**, enter the domain under Custom domain, and add the DNS record that GitHub's help asks for at your domain provider.
-3. Open the page at the new address and press **Import names**.
+3. Open the page at the new address and press **Import**.
 
 ## What happens each weekday
-At 10:41 and 14:41 UTC the job reads the last 30 days of hep-ph and hep-th from arXiv, ranks them, and republishes the page.
+At 10:41 and 14:41 UTC the job reads the last 30 days of hep-ph and hep-th from arXiv and republishes the page. The page ranks them when you open it.
 GitHub can start a job late. If arXiv is down, the job uses its daily feed, and if that fails too, the last list stays up.
 
 ## How the ranking works
 Each title and abstract is compared with those of your papers by shared words and word pairs. Rare words count for more, and so do words that run through several of your papers. Past co-authors get a boost.
+Papers you like count almost as much as your own, and papers like them move up. Papers like the ones you dislike move down by a little more than that. Boosted topics add 35 points each, for up to two.
 A score of 100 is how close your own papers typically are to each other. It matches words, not meaning, so it can miss a related paper that uses different terms.
 New papers of yours, and their co-authors, are picked up from INSPIRE.
 
@@ -34,6 +35,12 @@ In `config.json`:
 - `coauthor_areas`: fields where a co-author's name counts, because other fields have people with the same names
 - `inspire_author`: the INSPIRE profile to follow
 
-Everything in the repository is public, including your co-author list. The names you add on the page are not: they stay in your browser.
+Everything in the repository is public, including your co-author list. What you do on the page is not: likes, saved and hidden papers, folders, notes, topics and names stay in your browser.
+
+## The files
+- `update.py`: reads arXiv and INSPIRE, writes `docs/papers.json`
+- `docs/rank.js`: ranking, groups and the map's layout. The numbers to adjust are at the top.
+- `docs/store.js`: what your browser keeps, and how two copies merge
+- `docs/app.js`, `docs/style.css`, `docs/index.html`: the page
 
 Titles and abstracts come from arXiv, which doesn't run or endorse this page.

@@ -2,137 +2,327 @@
 {
 const $ = i => document.getElementById(i);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const btn = (x, f, c) => { const b = el('button', c, x); b.type = 'button'; b.onclick = f; return b; };
 const okId = i => /^(\d{4}\.\d{4,5}|[a-z-]+(\.[A-Z]{2})?\/\d{7})$/.test(i || '');
 const link = (id, x) => { if (!okId(id)) return el('span', '', x); const a = el('a', '', x); a.href = 'https://arxiv.org/abs/' + id; return a; };
 const box = t => { const b = el('div', 'empty'); b.append(el('p', '', t)); return b; };
-const math = e => window.renderMathInElement?.(e, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }], throwOnError: false });
-let D = null, only = 'all', names = [], store = true;
+const math = e => { window.renderMathInElement?.(e, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }], throwOnError: false }); return e; };
+const press = (b, on) => b.setAttribute('aria-pressed', !!on);
+const count = (n, one, many = one + 's') => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const { same, parts } = Rank;
+let D = null, R = null, rows = [], at = new Map(), M = Store.marks(), names = [], topics = { boost: [], mute: [] }, tuned = false;
+let only = 'all', view = 'list', show = 'all', more = 40, now = null, past = [], dirty = new Set();
 
-// ---------- names ----------
-const KEY = 'paper-list-names';
-try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); if (Array.isArray(v)) names = v.filter(n => typeof n === 'string'); } catch { store = false; }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(names)); store = true; } catch { store = false; } return store; };
-const parts = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/ø/gi, 'o').replace(/ł/gi, 'l').toLowerCase()
-  .replace(/^([^,]+),\s*(.+)$/, '$2 $1').replace(/[.\-\u2010-\u2015]/g, ' ').replace(/[^\p{L}\p{N}' ]/gu, '').split(/\s+/).filter(Boolean);
-// 2: the names agree. 1: they could agree (an initial, or a surname alone). 0: different.
-function same(a, b) {
-  const x = parts(a), y = parts(b);
-  if (!x.length || !y.length || x.at(-1) !== y.at(-1)) return 0;
-  if (x.length < 2 || y.length < 2) return 1;
-  if (x[0] === y[0] && x[0].length > 1) { const m = x.slice(1, -1), k = y.slice(1, -1); return m.length && k.length && m[0][0] !== k[0][0] ? 0 : 2; }
-  return (x[0].length === 1 || y[0].length === 1) && x[0][0] === y[0][0] ? 1 : 0;
+// ---------- what you've marked, and the order that gives ----------
+const mark = id => M.get(id) || { folders: [], t: {} };
+const known = id => at.get(id)?.p || Store.paper(id);
+function refresh() {
+  M = Store.marks(); names = Store.group('name').map(x => x.name); topics = { boost: Store.group('boost'), mute: Store.group('mute') };
+  if (!R) return;
+  const of = v => [...M.values()].filter(m => m.vote === v).map(m => known(m.id)).filter(Boolean);
+  const q = { liked: of(1), disliked: of(-1), boost: topics.boost.map(t => t.name), mute: topics.mute.map(t => t.name) };
+  tuned = Object.values(q).some(x => x.length);
+  rows = R.rank(q); at = new Map(rows.map(r => [r.p.id, r]));
 }
-const best = (n, p) => p.authors.reduce((m, a) => Math.max(m, same(n, a)), 0);
+const onList = r => r.tier && !r.muted.length && !mark(r.p.id).hidden;
+// Runs a change, then says what it did to the list, with an undo.
+function change(facts, text, papers = []) {
+  const before = new Map([...at].map(([i, r]) => [i, r.order])), undo = Store.set(facts, ...papers), ids = new Set(papers.map(p => p.id));
+  let up = 0, down = 0; for (const r of rows) { const d = r.order - before.get(r.p.id); if (ids.has(r.p.id) || (!r.tier && d > -0.02)) continue; if (d > 0.02) up++; else if (d < -0.02) down++; }
+  const moved = [up && `${count(up, 'paper')} moved up`, down && `${count(down, 'paper')} moved down`].filter(Boolean).join(', ');
+  say(text + (moved ? ` ${moved}.` : '') + (Store.works ? '' : ' This browser won’t keep it after you close the page.'), undo);
+  return undo;
+}
+let timer; function say(t, undo) {
+  const m = $('toast'); clearTimeout(timer); m.hidden = false; m.replaceChildren(el('span', '', t));
+  if (undo) m.append(btn('Undo', () => { undo(); say('Undone.'); }));
+  m.append(btn('Close', () => { m.hidden = true; })); timer = setTimeout(() => { m.hidden = true; }, undo ? 12000 : 7000);
+}
 
 // ---------- one paper ----------
-const day = d => { const [y, m, k] = d.split('-').map(Number); return new Date(y, m - 1, k).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
-function paper(p, n) {
-  const li = el(n ? 'li' : 'div', 'paper' + (n ? '' : ' plain')); if (n) li.append(el('b', 'n', n));
-  const d = el('div'), h = el('h3'), au = el('p', 'au'), co = p.collab || [];
+const day = d => { if (!d) return ''; const [y, m, k] = d.split('-').map(Number); return new Date(y, m - 1, k).toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(D && y !== +D.updated.slice(0, 4) ? { year: 'numeric' } : {}) }); };
+const quote = t => '“' + t + '”';
+function why(r) {
+  const w = el('p'), bits = [], add = (...x) => bits.push(x); w.append(el('strong', '', 'Why it’s here: '));
+  if (r.collab.length) add('by past co-author' + (r.collab.length > 1 ? 's ' : ' ') + r.collab.join(', '));
+  const t = r.tier !== 'coauthor' && r.mine ? R.shared(r.p, r.mine, true) : [], l = r.near && r.how !== 'own' ? R.shared(r.p, r.near) : [];
+  if (t.length && (r.how !== 'liked' || r.base >= Rank.RELATED)) add(`shares ${t.map(quote).join(', ')} with your paper `, link(r.mine.id, r.mine.title));
+  if (l.length) add(`shares ${l.map(quote).join(', ')} with a paper you liked, `, link(r.near.id, r.near.title));
+  if (r.up.length) add(`mentions ${r.up.map(quote).join(', ')}, which you boosted`);
+  if (r.muted.length) add(`left out because it mentions ${r.muted.map(quote).join(', ')}, which you muted`);
+  if (r.from) add('moved down because it’s close to a paper you disliked, ', link(r.from.id, r.from.title));
+  bits.forEach((b, i) => { if (i) w.append('; '); w.append(...b); });
+  const s = Math.round(r.order * 100), b = Math.round(r.base * 100);
+  w.append(`. Score ${s}` + (tuned && s !== b ? `, ${s > b ? 'up' : 'down'} from ${b} before your feedback.` : '.'));
+  return w;
+}
+function paper(p, o = {}) {
+  const li = el(o.n ? 'li' : 'div', 'paper' + (o.n ? '' : ' plain')); if (o.n) li.append(el('b', 'n', o.n)); li.dataset.id = p.id;
+  const r = at.get(p.id), m = mark(p.id), d = el('div'), h = el(o.h || 'h3'), au = el('p', 'au'), co = r?.collab || [];
   h.append(link(p.id, p.title));
-  const cut = p.authors.length > 12 ? p.authors.filter((a, i) => i < 8 || co.includes(a) || names.some(f => same(f, a) === 2)) : p.authors;
-  cut.forEach((a, i) => { if (i) au.append(', '); au.append(co.includes(a) || names.some(f => same(f, a) === 2) ? el('mark', '', a) : a); });
+  const hot = a => co.includes(a) || names.some(f => same(f, a) === 2), cut = p.authors.length > 12 ? p.authors.filter((a, i) => i < 8 || hot(a)) : p.authors;
+  cut.forEach((a, i) => { if (i) au.append(', '); au.append(hot(a) ? el('mark', '', a) : a); });
   const rest = p.authors.length - cut.length + (p.more || 0); if (rest) au.append(` and ${rest} more`);
-  const meta = el('p', 'au', [p.cat, p.id, 'submitted ' + day(p.date)].join(', '));
+  const meta = el('p', 'au', [p.cat, p.id, p.date && 'submitted ' + day(p.date)].filter(Boolean).join(', '));
   if (p.seen && p.seen === D.updated.slice(0, 10)) meta.append(', ', el('span', 'new', 'new today'));
-  d.append(h, au, meta);
-  if (p.tier) {
-    const w = el('p'), near = D.mine.find(m => m.id ? p.near.includes(m.id) : p.near.includes(m.title));
-    w.append(el('strong', '', 'Why it’s here: '));
-    const bits = [];
-    if (co.length) bits.push('by past co-author' + (co.length > 1 ? 's ' : ' ') + co.join(', '));
-    if (p.tier !== 'coauthor' && p.terms.length) bits.push('shares ' + p.terms.map(t => '“' + t + '”').join(', ') + ' with your paper ');
-    w.append(bits.join('; '));
-    if (p.tier !== 'coauthor' && p.terms.length && near) w.append(link(near.id, near.title));
-    w.append(`. Score ${Math.round(p.order * 100)}.`);
-    d.append(w);
+  d.append(h, au, meta); if (o.note) d.append(el('p', 'soft', o.note));
+  if (r && (r.tier || r.muted.length)) d.append(why(r));
+  if (p.abstract) {
+    const s = el('details'), x = el('p', '', p.abstract); s.append(el('summary', '', 'Abstract'), x); if (o.open) { s.open = true; math(x); } else s.addEventListener('toggle', () => math(x), { once: true });
+    d.append(s);
   }
-  if (p.abstract) { const s = el('details'); s.append(el('summary', '', 'Abstract'), el('p', '', p.abstract)); d.append(s); }
-  li.append(d); math(li); return li;
+  if (o.saved) d.append(...shelf(p, m));
+  if (o.act !== false) d.append(actions(p, m, r));
+  li.append(d); math(h); d.querySelectorAll('p').forEach(x => { if (!x.closest('details')) math(x); }); return li;
+}
+const K = (p, what) => `p|${p.id}|${what}`;
+function vote(p, v) {
+  const on = mark(p.id).vote === v;
+  if (v === 1) return change({ [K(p, 'vote')]: on ? null : 1 }, on ? 'Like removed.' : 'Liked.', [p]);
+  // A disliked paper also leaves the list. It stays in the Hidden tab.
+  return change({ [K(p, 'vote')]: on ? null : -1, [K(p, 'hidden')]: on ? null : 1 }, on ? 'Dislike removed.' : 'Disliked and moved to Hidden.', [p]);
+}
+const shelve = (p, on) => change({ [K(p, 'saved')]: on ? 1 : null }, on ? 'Saved.' : 'Removed from Saved.', [p]);
+const hide = (p, on) => change({ [K(p, 'hidden')]: on ? 1 : null, ...(!on && mark(p.id).vote === -1 ? { [K(p, 'vote')]: null } : {}) }, on ? 'Moved to Hidden.' : mark(p.id).vote === -1 ? 'Brought back, and the dislike removed.' : 'Brought back.', [p]);
+function actions(p, m) {
+  const a = el('div', 'acts'), put = (key, text, on, f) => { const b = btn(text, f); b.dataset.key = p.id + '|' + key; press(b, on); b.setAttribute('aria-label', `${text}: ${p.title}`); a.append(b); };
+  put('like', 'Like', m.vote === 1, () => vote(p, 1)); put('dislike', 'Dislike', m.vote === -1, () => vote(p, -1));
+  put('save', m.saved ? 'Saved' : 'Save', m.saved, () => shelve(p, !m.saved));
+  put('hide', m.hidden ? 'Bring back' : 'Hide', false, () => hide(p, !m.hidden)); a.lastChild.removeAttribute('aria-pressed');
+  return a;
+}
+function shelf(p, m) {                       // folders and the note on a saved paper
+  const f = el('div', 'acts folders'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', 'Folders');
+  for (const g of Store.group('folder')) { const on = m.folders.includes(g.slug), b = btn(g.name, () => change({ [K(p, 'in|' + g.slug)]: on ? null : 1 }, on ? `Taken out of ${g.name}.` : `Added to ${g.name}.`, [p])); press(b, on); b.dataset.key = p.id + '|in|' + g.slug; f.append(b); }
+  const s = el('details', 'note'), t = el('textarea'); s.append(el('summary', '', m.note ? 'Note' : 'Add a note'), t); s.open = !!m.note; t.value = m.note || ''; t.rows = 3; t.maxLength = 4000; t.setAttribute('aria-label', 'Note on ' + p.title);
+  let wait; const put = () => { clearTimeout(wait); const v = t.value.trim() || null; if (v !== (mark(p.id).note || null)) { quiet = true; Store.set({ [K(p, 'note')]: v }, p); quiet = false; if (!Store.works) say('This browser won’t keep the note after you close the page.'); } };
+  t.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(put, 600); }); t.addEventListener('change', put);
+  return [f, s];
 }
 
-// ---------- the two views ----------
+// ---------- For you ----------
 const T = [['close', 'Closest to your work'], ['related', 'Related to your work'], ['coauthor', 'More from past co-authors']];
 const within = (p, days) => Date.parse(p.date) >= Date.parse(D.updated.slice(0, 10)) - days * 864e5;
+const chosen = () => { const cat = $('cat').value, span = +$('span').value; return rows.filter(r => onList(r) && within(r.p, span) && (!cat || r.p.cat === cat) && (only === 'all' || r.collab.length)); };
+const queue = () => chosen().filter(r => { const m = mark(r.p.id); return !m.vote && !m.saved; });
 function drawList() {
-  $('f-all').setAttribute('aria-pressed', only === 'all'); $('f-co').setAttribute('aria-pressed', only === 'co');
-  const cat = $('cat').value, span = +$('span').value;
-  const ps = D.papers.filter(p => p.tier && within(p, span) && (!cat || p.cat === cat) && (only === 'all' || p.collab.length));
-  const out = []; let n = 0;
-  for (const [k, t] of T) {
-    const g = ps.filter(p => p.tier === k).sort((a, b) => b.order - a.order); if (!g.length) continue;
-    const ol = el('ol'); g.forEach(p => ol.append(paper(p, ++n))); out.push(el('h2', '', t), ol);
-  }
-  $('list').replaceChildren(...(n ? out : [box('No papers match these filters. Try a longer period.')]));
+  press($('f-all'), only === 'all'); press($('f-co'), only === 'co');
+  const rs = chosen(), out = [], left = queue().length; let n = 0;
+  for (const [k, t] of T) { const g = rs.filter(r => r.tier === k); if (!g.length) continue; const ol = el('ol'); g.forEach(r => ol.append(paper(r.p, { n: ++n }))); out.push(el('h2', '', t), ol); }
+  $('list').replaceChildren(...(n ? out : [box('Nothing left here. Try a longer period, or look in Hidden.')]));
+  $('go').textContent = left ? `Review ${left} one at a time` : 'Nothing left to review'; $('go').disabled = !left;
+  for (const kind of ['boost', 'mute']) $('l-' + kind).replaceChildren(...topics[kind].map(t => { const l = el('li'), b = btn('Remove', () => change({ [`${kind}|${t.slug}`]: null }, `Removed ${quote(t.name)}.`)); b.setAttribute('aria-label', `Remove ${t.name}`); l.append(el('span', '', `${t.name} (${rows.filter(r => (kind === 'boost' ? r.up : r.muted).includes(t.name)).length})`), b); return l; }));
+  const k = [topics.boost.length && topics.boost.length + ' boosted', topics.mute.length && topics.mute.length + ' muted'].filter(Boolean).join(', '); $('tuned').textContent = k && ` (${k})`;
 }
+document.querySelectorAll('#tune form').forEach(f => f.addEventListener('submit', e => {
+  e.preventDefault(); const kind = f.dataset.kind, i = $(kind), v = i.value.trim().replace(/\s+/g, ' '), s = v && Rank.words(v, true).join(' ');
+  if (!s) return say('Type a word or phrase first.');
+  if (Store.get(`${kind}|${s}`)) return say(`${quote(v)} is already there.`);
+  const other = kind === 'boost' ? 'mute' : 'boost', hits = rows.filter(r => R.has(r.i, s)).length; i.value = '';
+  change({ [`${kind}|${s}`]: v, ...(Store.get(`${other}|${s}`) ? { [`${other}|${s}`]: null } : {}) }, `${kind === 'boost' ? 'Boosted' : 'Muted'} ${quote(v)}. ${hits ? count(hits, 'recent paper mentions', 'recent papers mention') + ' it.' : 'No recent paper mentions it.'}`); i.focus();
+}));
+
+// ---------- one at a time ----------
+function drawOne() {
+  const q = queue(); if (now && !q.some(r => r.p.id === now) ) now = null; now ||= q[0]?.p.id || null;
+  $('left').textContent = q.length ? count(q.length, 'paper') + ' left' : ''; $('back').disabled = !past.length;
+  for (const b of $('keys').children) if (b.dataset.do !== 'undo') b.disabled = !now;
+  if ($('one').dataset.id === (now || '') && $('one').firstChild) return;
+  $('one').dataset.id = now || ''; $('one').replaceChildren(now ? paper(at.get(now).p, { open: true, act: false, h: 'h2' }) : box('You’ve been through all of these. A longer period on the list brings up more.'));
+}
+function act(what) {
+  if (what === 'undo') { const u = past.pop(); if (!u) return; now = u.id; u.undo(); say('Undone.'); return; }
+  const p = now && at.get(now)?.p; if (!p) return; now = null;
+  const f = { [K(p, 'hidden')]: 1 }, t = { skip: 'Skipped.', like: 'Liked.', save: 'Saved.', dislike: 'Disliked.' }[what];
+  if (what === 'like') f[K(p, 'vote')] = 1; if (what === 'dislike') f[K(p, 'vote')] = -1; if (what === 'save') f[K(p, 'saved')] = 1;
+  past.push({ id: p.id, undo: change(f, t, [p]) }); $('toast').querySelector('button')?.remove();   // Undo is on the page already
+  if ($('one').getBoundingClientRect().top < 0) $('v5').scrollIntoView();
+}
+$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) act(b.dataset.do); });
+addEventListener('keydown', e => {
+  if ($('v5').hidden || e.ctrlKey || e.metaKey || e.altKey || e.repeat || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const w = { x: 'skip', l: 'like', s: 'save', d: 'dislike', u: 'undo' }[e.key.toLowerCase()]; if (w) { e.preventDefault(); act(w); }
+});
+$('go').onclick = () => { now = null; location.hash = '#one-by-one'; };
+
+// ---------- Saved ----------
+const saved = () => [...M.values()].filter(m => m.saved && known(m.id)).sort((a, b) => b.t.saved - a.t.saved || (a.id < b.id ? 1 : -1));
+const picked = () => { const f = $('folder').value; return saved().filter(m => !f || (f === '-' ? !m.folders.length : m.folders.includes(f.slice(1)))); };
+function drawSaved() {
+  const all = saved(), sel = $('folder'), was = sel.value, fs = Store.group('folder');
+  sel.replaceChildren(new Option(`All saved (${all.length})`, ''), ...fs.map(f => new Option(`${f.name} (${all.filter(m => m.folders.includes(f.slug)).length})`, '/' + f.slug)), new Option(`Not in a folder (${all.filter(m => !m.folders.length).length})`, '-'));
+  sel.value = [...sel.options].some(o => o.value === was) ? was : '';
+  for (const v of ['list', 'groups', 'map']) press($('s-' + v), view === v);
+  $('s-folder').hidden = view !== 'list'; $('s-tools').hidden = view !== 'list' || (!all.length && fs.length < 2); $('rename').hidden = $('drop').hidden = !sel.value.startsWith('/');
+  const ps = picked(); $('bib').disabled = $('bib-copy').disabled = !ps.length;
+  if (view === 'map') return drawMap(all);
+  if (!all.length) return $('saved').replaceChildren(box('Press Save on any paper and it’s kept here, even after it drops off the list.'));
+  if (view === 'groups') return drawGroups(all);
+  $('saved').replaceChildren(...(ps.length ? ps.map(m => paper(known(m.id), { saved: true })) : [box('Nothing in this folder yet. Press its name on any saved paper to add it.')]));
+}
+for (const v of ['list', 'groups', 'map']) $('s-' + v).onclick = () => { view = v; drawSaved(); };
+$('folder').onchange = drawSaved;
+function folder(name) {                       // a name that isn't taken gets a new folder
+  name = name.trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return { bad: 'Type a name for the folder first.' };
+  if (Store.group('folder').some(f => f.name.toLowerCase() === name.toLowerCase())) return { bad: `You already have a folder called ${name}.` };
+  let s = Store.slug(name), n = 2; const base = s; while (Store.get('folder|' + s)) s = `${base} ${n++}`; return { name, slug: s };
+}
+$('mk').addEventListener('submit', e => { e.preventDefault(); const f = folder($('mk-name').value); if (f.bad) return say(f.bad); $('mk-name').value = ''; change({ ['folder|' + f.slug]: f.name }, `Added the folder ${f.name}.`); });
+$('rename').onclick = () => { const s = $('folder').value.slice(1), was = Store.get('folder|' + s), v = prompt('New name for this folder', was)?.trim().slice(0, 60); if (!v || v === was) return; if (Store.group('folder').some(f => f.slug !== s && f.name.toLowerCase() === v.toLowerCase())) return say(`You already have a folder called ${v}.`); change({ ['folder|' + s]: v }, `Renamed to ${v}.`); };
+$('drop').onclick = () => { const s = $('folder').value.slice(1), n = Store.get('folder|' + s), f = { ['folder|' + s]: null }; for (const m of M.values()) if (m.folders.includes(s)) f[`p|${m.id}|in|${s}`] = null; change(f, `Deleted the folder ${n}. Its papers are still saved.`); };
+function drawGroups(all) {
+  const ps = all.map(m => known(m.id)), gs = R.groups(ps), used = new Set(gs.flatMap(g => g.papers.map(p => p.id))), out = [];
+  if (!gs.length) return $('saved').replaceChildren(box('None of your saved papers are close enough to form a group yet. Save a few more on the same topic.'));
+  for (const g of gs) {
+    const title = g.terms.map((t, i) => i ? t : t[0].toUpperCase() + t.slice(1)).join(', ') || 'Group', s = el('section', 'who'), h = el('div', 'head');
+    h.append(el('h2', '', title), btn(`Make a folder of these ${g.papers.length}`, () => { const f = folder(title.slice(0, 60)); if (f.bad) return say(f.bad); const c = { ['folder|' + f.slug]: f.name }; for (const p of g.papers) c[K(p, 'in|' + f.slug)] = 1; change(c, `Made the folder ${f.name}. You can rename it in the list.`, g.papers); }));
+    s.append(h, ...g.papers.map(p => paper(p, { act: false }))); out.push(s);
+  }
+  const rest = ps.filter(p => !used.has(p.id)); if (rest.length) { const s = el('section', 'who'); s.append(el('h2', '', 'Not close to any other'), ...rest.map(p => paper(p, { act: false }))); out.push(s); }
+  $('saved').replaceChildren(el('p', 'soft lead', 'Papers are grouped by the words they share.'), ...out);
+}
+
+// ---------- map ----------
+const svg = (t, a = {}, x) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; };
+function drawMap(all) {
+  const mine = R.mine.filter(m => m.title !== m.abstract), sv = all.map(m => known(m.id)), li = [...M.values()].filter(m => m.vote === 1 && !m.saved).map(m => known(m.id)).filter(Boolean);
+  if (!sv.length && !li.length) return $('saved').replaceChildren(box('Save or like some papers and they show up here, placed next to the ones they resemble.'));
+  const pts = [...sv.map(p => ({ p, kind: 'save' })), ...li.map(p => ({ p, kind: 'like' })), ...mine.map(p => ({ p, kind: 'own' }))];
+  const W = Math.max(300, $('v2').clientWidth || 880), H = W < 560 ? Math.round(W * 1.15) : Math.min(560, Math.round(W * 0.62)), pad = 30;
+  let P = R.layout(pts.map(q => q.kind === 'own' ? R.own[R.mine.indexOf(q.p)] : R.vector(q.p))); if (H > W) P = P.map(([x, y]) => [y, x]);
+  const lo = k => Math.min(...P.map(a => a[k])), hi = k => Math.max(...P.map(a => a[k])), z = Math.min((W - 2 * pad) / ((hi(0) - lo(0)) || 1), (H - 2 * pad - 14) / ((hi(1) - lo(1)) || 1)), cx = (lo(0) + hi(0)) / 2, cy = (lo(1) + hi(1)) / 2;
+  P = P.map(([x, y]) => [W / 2 + (x - cx) * z, H / 2 + 7 + (y - cy) * z]);
+  for (let k = 0; k < 60; k++) for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {     // keep the dots from covering each other
+    let dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], r = Math.hypot(dx, dy); if (r >= 27) continue; if (!r) { dx = 1; dy = j % 3 - 1; r = Math.hypot(dx, dy); } const m = (27 - r) / 2 / r;
+    P[i] = [P[i][0] - dx * m, P[i][1] - dy * m]; P[j] = [P[j][0] + dx * m, P[j][1] + dy * m]; }
+  P = P.map(([x, y]) => [Math.min(W - 14, Math.max(14, x)), Math.min(H - 14, Math.max(28, y))]);
+  const wrap = el('div', 'map'), g = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'group', 'aria-label': 'Map of your papers. Similar papers sit close together. The numbered list follows.' }), tip = el('div', 'tip'); tip.hidden = true;
+  const where = new Map(pts.map((q, i) => [q.p.id || q.p, P[i]])), taken = P.map(([x, y]) => [x - 13, y - 13, x + 13, y + 13]);
+  const labels = []; for (const c of R.groups([...sv, ...li])) {
+    const t = c.terms.slice(0, 2).join(', '); if (!t) continue; const q = c.papers.map(p => where.get(p.id)), w = t.length * 7.4 + 6, mx = q.reduce((s, a) => s + a[0], 0) / q.length, ys = q.map(a => a[1]);
+    for (const y of [Math.min(...ys) - 20, Math.max(...ys) + 28, Math.min(...ys) - 38, Math.max(...ys) + 46]) { const x = Math.min(W - w / 2 - 4, Math.max(w / 2 + 4, mx)), b = [x - w / 2, y - 13, x + w / 2, y + 4]; if (b[1] < 0 || b[3] > H || taken.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1])) continue; taken.push(b); labels.push(svg('text', { x, y, class: 'topic', 'text-anchor': 'middle' }, t)); break; }
+  }
+  const list = el('ol', 'key'); let n = 0;
+  pts.forEach((q, i) => {
+    const [x, y] = P[i], e = svg('g', { class: 'dot ' + q.kind, transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})`, tabindex: 0, role: 'button', 'aria-label': `${q.kind === 'own' ? 'Your paper' : q.kind === 'save' ? 'Saved' : 'Liked'}: ${q.p.title}` });
+    e.append(svg('circle', { r: 20, class: 'hit' }), q.kind === 'own' ? svg('path', { d: 'M0-9 9 0 0 9-9 0Z' }) : svg('circle', { r: 12 })); let row;
+    if (q.kind !== 'own') { e.append(svg('text', { y: 4.5, 'text-anchor': 'middle' }, ++n)); row = paper(q.p, { n, saved: q.kind === 'save' }); list.append(row); }
+    const on = () => { tip.hidden = false; tip.replaceChildren(math(el('strong', '', q.p.title)), el('span', '', q.kind === 'own' ? 'Your paper' : (q.p.authors[0] || '') + (q.p.authors.length > 1 ? ' and others' : ''))); const k = g.clientWidth / W || 1, w = Math.min(280, W - 16); tip.style.width = w + 'px'; tip.style.left = Math.min(W * k - w - 4, Math.max(4, x * k - w / 2)) + 'px'; const above = y > H / 2; tip.style.top = above ? '' : (y + 20) * k + 'px'; tip.style.bottom = above ? (H - y + 20) * k + 'px' : ''; }, off = () => { tip.hidden = true; };
+    e.addEventListener('pointerenter', on); e.addEventListener('pointerleave', off); e.addEventListener('focus', on); e.addEventListener('blur', off);
+    const go = () => { if (row) { row.scrollIntoView({ block: 'center' }); row.classList.add('here'); setTimeout(() => row.classList.remove('here'), 2500); } else on(); }; e.addEventListener('click', go); e.addEventListener('keydown', k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); go(); } });
+    g.append(e);
+  });
+  g.append(...labels);
+  const legend = el('p', 'soft legend'), sw = (k, t) => { const s = svg('svg', { width: 20, height: 20, viewBox: '-10 -10 20 20', class: 'dot ' + k, 'aria-hidden': 'true' }); s.append(k === 'own' ? svg('path', { d: 'M0-8 8 0 0 8-8 0Z' }) : svg('circle', { r: 8 })); const x = el('span'); x.append(s, t); return x; };
+  if (sv.length) legend.append(sw('save', 'Saved')); if (li.length) legend.append(sw('like', 'Liked, not saved')); legend.append(sw('own', 'Your own papers'));
+  wrap.append(g, tip); $('saved').replaceChildren(el('p', 'soft lead', 'Similar papers sit close together. Press a number to go to that paper.'), legend, wrap, list);
+}
+let width = innerWidth; addEventListener('resize', () => { if (D && innerWidth !== width) { width = innerWidth; if (view === 'map') { dirty.add('saved'); paint(); } } });
+
+// ---------- BibTeX ----------
+function bibtex(ps) {
+  const used = new Set(), ascii = s => s.normalize('NFD').replace(/[^\x20-\x7e]/g, ''), tex = s => s.replace(/(\$[^$]*\$)|(?<!\\)([&%#])/g, (m, a, b) => a || '\\' + b);
+  const small = new Set('a an the on in of for to from and with at by new is are as'.split(' '));
+  return ps.map(p => {
+    const id = p.id.replace(/^.*\//, ''), year = p.date?.slice(0, 4) || (+id.slice(0, 2) > 90 ? '19' : '20') + id.slice(0, 2), sur = ascii(p.authors[0] || 'anon').toLowerCase().split(/[\s-]+/).at(-1).replace(/[^a-z]/g, '') || 'anon';
+    const word = (ascii(p.title.replace(/\$[^$]*\$/g, ' ')).toLowerCase().match(/[a-z]{2,}/g) || []).find(w => !small.has(w)) || ''; let key = sur + year + word, n = 98; const base = key; while (used.has(key)) key = base + String.fromCharCode(n++); used.add(key);
+    return `@misc{${key},\n  title = {{${tex(p.title)}}},\n  author = {${p.authors.map(tex).join(' and ')}${p.more ? ' and others' : ''}},\n  year = {${year}},\n  eprint = {${p.id}},\n  archivePrefix = {arXiv},\n  primaryClass = {${p.cat}},\n  url = {https://arxiv.org/abs/${p.id}}\n}\n`;
+  }).join('\n');
+}
+function download(name, body, type) { const a = el('a'), u = URL.createObjectURL(new Blob([body], { type })); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+const cite = () => picked().map(m => known(m.id));
+$('bib').onclick = () => { const ps = cite(), f = $('folder').value.startsWith('/') ? $('folder').value.slice(1).replace(/[^a-z0-9]+/g, '-') : 'saved-papers'; download(f + '.bib', bibtex(ps), 'text/plain'); say(`Downloaded ${count(ps.length, 'reference')} to ${f}.bib.`); };
+$('bib-copy').onclick = async () => { const ps = cite(); try { await navigator.clipboard.writeText(bibtex(ps)); say(`Copied ${count(ps.length, 'reference')}.`); } catch { say('This browser didn’t allow copying. Download the file instead.'); } };
+
+// ---------- names ----------
+const best = (n, p) => p.authors.reduce((m, a) => Math.max(m, same(n, a)), 0), nameKey = n => 'name|' + parts(n).join(' ');
 function drawNames() {
-  $('t2').textContent = 'Names I follow' + (names.length ? ` (${names.length})` : ''); $('copy').hidden = $('save').hidden = !names.length;
+  $('copy').hidden = !names.length;
   if (!names.length) return $('names').replaceChildren(box('Add a name above and their recent papers show up here. Past co-authors are already covered in your list.'));
   $('names').replaceChildren(...names.map(f => {
-    const s = el('section', 'who'), h = el('div', 'head'), a = el('a', '', 'Search all of arXiv'), b = el('button', '', 'Remove');
+    const s = el('section', 'who'), h = el('div', 'head'), a = el('a', '', 'Search all of arXiv'), b = btn('Remove', () => change({ [nameKey(f)]: null }, `Removed ${f}.`));
     a.href = 'https://arxiv.org/search/?searchtype=author&order=-announced_date_first&query=' + encodeURIComponent('"' + f.replace(/"/g, '') + '"');
-    b.setAttribute('aria-label', 'Remove ' + f);
-    b.onclick = () => { const i = names.indexOf(f); names.splice(i, 1); keep(); draw(); say(`Removed ${f}.`, () => { names.splice(i, 0, f); keep(); draw(); say(`Following ${f} again.`); }); };
-    h.append(el('h2', '', f), a, b); s.append(h);
+    b.setAttribute('aria-label', 'Remove ' + f); h.append(el('h2', '', f), a, b); s.append(h);
     const ps = D.papers.map(p => [p, best(f, p)]).filter(x => x[1]).sort((x, y) => y[1] - x[1] || y[0].date.localeCompare(x[0].date));
     if (!ps.length) s.append(el('p', '', `No ${D.categories.join(' or ')} papers in the last ${D.days} days.`));
-    for (const [p, m] of ps.slice(0, 20)) { const e = paper(p); if (m === 1) e.firstChild.append(el('p', 'soft', 'Matched by surname or initial only, so it could be someone else.')); s.append(e); }
+    for (const [p, m] of ps.slice(0, 20)) s.append(paper(p, { note: m === 1 ? 'Matched by surname or initial only, so it could be someone else.' : '' }));
     return s;
   }));
 }
-const draw = () => { if (D) { drawList(); drawNames(); } };
-const say = (t, undo) => { const m = $('msg'); m.textContent = t; if (undo) { const b = el('button', '', 'Undo'); b.type = 'button'; b.onclick = undo; m.append(' ', b); } };
-function follow(n) {
-  n = n.trim().replace(/\s+/g, ' ').slice(0, 80);
-  if (!parts(n).length) return 'Type a name first.';
-  if (names.some(f => parts(f).join(' ') === parts(n).join(' '))) return `You already follow ${n}.`;
-  names.push(n); names.sort((a, b) => a.localeCompare(b));
-  return keep() ? `Following ${n}.` : `Following ${n} for now, but this browser won’t keep it after you close the page.`;
+function follow(list) {                       // adds names, gives back how many were new
+  const c = {}; for (let n of list) { n = n.trim().replace(/\s+/g, ' ').slice(0, 80); const k = nameKey(n); if (k.length > 5 && k.length < 90 && !Store.get(k)) c[k] = n; }
+  const n = Object.keys(c).length; return { n, c };
 }
-$('add').addEventListener('submit', e => { e.preventDefault(); const t = follow($('who').value); say(t); if (t.startsWith('Following')) $('who').value = ''; draw(); $('who').focus(); });
-$('copy').onclick = async () => {
-  const u = location.href.split('#')[0] + '#add-names=' + encodeURIComponent(names.join('|'));
-  try { await navigator.clipboard.writeText(u); say('Link copied.'); } catch { say('Copy this link: ' + u); }
-};
-$('save').onclick = () => {
-  const a = el('a'), u = URL.createObjectURL(new Blob([names.join('\n') + '\n'], { type: 'text/plain' }));
-  a.href = u; a.download = 'names-i-follow.txt'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
-  say(`Exported ${names.length} name${names.length === 1 ? '' : 's'} to names-i-follow.txt.`);
-};
-$('load').onclick = () => $('file').click();
-$('file').onchange = async () => {
-  const f = $('file').files[0]; if (!f) return;
-  let list; try { if (f.size > 1e5) throw 0; list = (await f.text()).replace(/^\uFEFF/, '').split(/\r?\n/).map(x => x.trim()).filter(Boolean); } catch { list = null; }
-  $('file').value = '';
-  if (!list || list.length > 500 || list.some(x => x.length > 80)) return say('That file doesn’t look like a list of names, so nothing was imported. It needs one name on each line.');
-  const before = names.length; list.forEach(follow); draw();
-  const n = names.length - before, more = list.length - n;
-  say(`Imported ${n} name${n === 1 ? '' : 's'}.` + (more ? ` ${more} ${more === 1 ? 'was' : 'were'} already on your list or blank.` : '') + (store ? '' : ' This browser won’t keep them after you close the page.'));
-};
+$('add').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('who').value, { n, c } = follow([v]); if (!parts(v).length) return say('Type a name first.');
+  if (!n) return say(`You already follow ${v.trim()}.`); $('who').value = ''; change(c, `Following ${Object.values(c)[0]}.`); $('who').focus();
+});
+$('copy').onclick = async () => { const u = location.href.split('#')[0] + '#add-names=' + encodeURIComponent(names.join('|')); try { await navigator.clipboard.writeText(u); say('Link copied.'); } catch { $('msg').textContent = 'Copy this link: ' + u; } };
+
+// ---------- Hidden ----------
+function drawHidden() {
+  document.querySelectorAll('[data-show]').forEach(b => press(b, b.dataset.show === show));
+  const q = $('find').value.trim().toLowerCase(), hit = p => !q || (p.title + ' ' + p.authors.join(' ')).toLowerCase().includes(q);
+  const all = show === 'mute' ? rows.filter(r => r.tier && r.muted.length).map(r => r.p) : [...M.values()].filter(m => m.hidden && (show === 'all' || m.vote === -1) && known(m.id)).sort((a, b) => b.t.hidden - a.t.hidden || (a.id < b.id ? 1 : -1)).map(m => known(m.id));
+  const ps = all.filter(hit), out = ps.slice(0, more).map(p => paper(p, { note: at.has(p.id) ? '' : `Older than ${D.days} days, so it’s kept here and won’t return to the list.` }));
+  if (ps.length > more) out.push(btn(`Show ${Math.min(40, ps.length - more)} more`, () => { more += 40; drawHidden(); }));
+  $('hidden').replaceChildren(...(out.length ? out : [box(all.length ? 'No hidden paper matches that.' : show === 'mute' ? 'No recent paper is left out by a muted topic. You can mute topics on the For you tab.' : show === 'dislike' ? 'You haven’t disliked anything.' : 'Nothing hidden. Papers you skip, hide or dislike wait here, and you can bring any of them back.')]));
+}
+document.querySelectorAll('[data-show]').forEach(b => { b.onclick = () => { show = b.dataset.show; more = 40; drawHidden(); }; });
+$('find').oninput = () => { more = 40; drawHidden(); };
+
+// ---------- drawing ----------
+const V = { 'for-you': ['v1', 't1', drawList], saved: ['v2', 't2', drawSaved], names: ['v3', 't3', drawNames], hidden: ['v4', 't4', drawHidden], 'one-by-one': ['v5', 't1', drawOne] };
+let here = 'for-you', quiet = false;
+function paint() { if (D && dirty.delete(here)) V[here][2](); }
+// Redraws after a change, and keeps the paper you pressed (or the next one) where it was on the screen.
+function draw() {
+  if (quiet) { M = Store.marks(); for (const k in V) if (k !== here) dirty.add(k); return; }
+  const f = document.activeElement, key = f?.dataset?.key, card = f?.closest?.('.paper'), sec = $(V[here][0]);
+  const cards = [...sec.querySelectorAll('.paper')], i = cards.indexOf(card), next = i < 0 ? [] : cards.slice(i).map(c => c.dataset.id), top = card?.getBoundingClientRect().top, open = new Set(cards.filter(c => c.querySelector(':scope > div > details:not(.note)')?.open).map(c => c.dataset.id));
+  refresh(); for (const k in V) dirty.add(k); if (!D) return; tabs(); paint();
+  const got = new Map([...sec.querySelectorAll('.paper')].map(c => [c.dataset.id, c])); for (const id of open) { const x = got.get(id)?.querySelector(':scope > div > details:not(.note)'); if (x) x.open = true; }
+  const id = next.find(x => got.has(x)); if (!id) return; const c = got.get(id); scrollBy(0, c.getBoundingClientRect().top - top);
+  const act = key?.slice(next[0].length); ([...c.querySelectorAll('[data-key]')].find(b => b.dataset.key === id + act) || c.querySelector('[data-key]'))?.focus({ preventScroll: true });
+}
+const tabs = () => { const n = (i, k) => { let s = $(i).querySelector('.num'); if (!s) $(i).append(s = el('span', 'num')); s.textContent = k ? ` ${k}` : ''; }; n('t2', saved().length); n('t3', names.length); n('t4', [...M.values()].filter(m => m.hidden).length); };
+Store.onChange(draw);
 $('f-all').onclick = () => { only = 'all'; drawList(); }; $('f-co').onclick = () => { only = 'co'; drawList(); };
-$('cat').onchange = $('span').onchange = () => drawList();
+$('cat').onchange = $('span').onchange = () => { drawList(); dirty.add('one-by-one'); now = null; };
 function route() {
   if (location.hash.startsWith('#add-names=')) {
     let got = []; try { got = decodeURIComponent(location.hash.slice(11)).split('|').filter(Boolean).slice(0, 200); } catch {}
     history.replaceState(null, '', '#names');
-    const b = el('button', 'main', `Add ${got.length} name${got.length === 1 ? '' : 's'}`); b.type = 'button';
-    b.onclick = () => { got.forEach(follow); say('Names added.'); draw(); };
-    if (got.length) { $('msg').textContent = 'This link holds: ' + got.join(', ') + '. '; $('msg').append(b); }
+    if (got.length) $('msg').replaceChildren('This link holds: ' + got.join(', ') + '. ', btn(`Add ${count(got.length, 'name')}`, () => { $('msg').textContent = ''; const { n, c } = follow(got); n ? change(c, `Added ${count(n, 'name')}.`) : say('You already follow all of these.'); }, 'main'));
   }
-  const n = location.hash === '#names'; $('v1').hidden = n; $('v2').hidden = !n; 
-  for (const [i, on] of [['t1', !n], ['t2', n]]) on ? $(i).setAttribute('aria-current', 'page') : $(i).removeAttribute('aria-current');
+  const h = location.hash.slice(1); here = V[h] ? h : 'for-you'; if (here === 'one-by-one') past = [];
+  for (const k in V) { $(V[k][0]).hidden = k !== here; $(V[k][1]).removeAttribute('aria-current'); } $(V[here][1]).setAttribute('aria-current', 'page');
+  $('data').hidden = here === 'one-by-one'; if (here === 'one-by-one') dirty.add(here); paint();
 }
-addEventListener('hashchange', route); route();
+addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 
-fetch('data.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(d => {
-  D = d;
+// ---------- backup ----------
+$('save').onclick = () => { download('paper-list-backup.json', Store.dump(), 'application/json'); say('Exported everything to paper-list-backup.json.'); };
+$('load').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; if (!f) return; let t = ''; try { if (f.size < 2e7) t = (await f.text()).replace(/^\uFEFF/, ''); } catch {} $('file').value = '';
+  const tail = () => Store.works ? '' : ' This browser won’t keep it after you close the page.', no = 'That file isn’t a backup from this page, so nothing was imported.';
+  if (/^\s*\{/.test(t)) { let d; try { d = JSON.parse(t); } catch {} if (d?.kind !== 'paper-list') return say(no); const n = Store.load(d); return say((n ? `Imported ${count(n, 'change')}.` : 'Everything in that file is already here.') + tail()); }
+  const list = t.split(/\r?\n/).map(x => x.trim()).filter(Boolean); if (!list.length || list.length > 500 || list.some(x => x.length > 80 || /[{}<>[\]]/.test(x))) return say(no);   // a list of names from the older page
+  const { n, c } = follow(list); if (n) change(c, `Imported ${count(n, 'name')}.`); else say('You already follow all of those names.');
+};
+
+refresh(); route();
+fetch('papers.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(async d => {
+  $('stamp').textContent = `Ranking ${count(d.papers.length, 'paper')}`; await new Promise(r => setTimeout(r, 30));
+  R = new Rank.Ranker(d); D = d; refresh();
   const t = new Date(d.updated), old = (Date.now() - t) / 864e5;
   $('stamp').textContent = 'Updated ' + t.toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   if (old > 4) { $('warn').hidden = false; $('warn').textContent = `This list hasn’t updated for ${Math.floor(old)} days. The daily job on GitHub may have stopped: open the repository’s Actions tab and run it by hand.`; }
   else if (d.source === 'feed') { $('warn').hidden = false; $('warn').textContent = 'arXiv’s search was down at the last update, so this used its daily feed. The next run fills any gaps.'; }
-  for (const c of [...new Set(d.papers.filter(p => p.tier).map(p => p.cat))].sort()) $('cat').append(new Option(c, c));
-  $('mine').replaceChildren(...d.mine.map(p => { const l = el('li'); l.append(link(p.id, p.title)); math(l); return l; }));
+  for (const c of [...new Set(rows.filter(r => r.tier).map(r => r.p.cat))].sort()) $('cat').append(new Option(c, c));
+  $('mine').replaceChildren(...d.mine.filter(p => p.title !== p.abstract).map(p => { const l = el('li'); l.append(link(p.id, p.title)); return math(l); }));
   $('cos').replaceChildren(...d.coauthors.map(c => el('li', '', c)));
-  draw();
-}).catch(() => { $('stamp').textContent = 'Your list couldn’t be loaded'; $('list').replaceChildren(box('Reload the page to try again.')); });
+  for (const k in V) dirty.add(k); tabs(); paint();
+}).catch(e => { console.error(e); $('stamp').textContent = 'Your list couldn’t be loaded'; $('list').replaceChildren(box('Reload the page to try again.')); });
 }
