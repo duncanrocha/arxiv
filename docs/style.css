@@ -131,3 +131,5 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}.split
 #toast{bottom:22px}
 .over #pane{inset:0 0 0 auto;width:min(720px,92vw);box-shadow:-8px 0 40px #0004}.over #shade{position:fixed;z-index:3;inset:0;background:#15151c66}
 }
+#shade{display:none}
+@media(min-width:960px){.over #shade{display:block}}
