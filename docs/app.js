@@ -326,7 +326,8 @@ $('file').onchange = async () => {
 
 // ---------- sync ----------
 const site = 'https://github.com/'; $('mk-repo').href = site + 'new?name=' + Sync.name + '&visibility=private&description=' + encodeURIComponent('Feedback from my paper list');
-$('mk-key').href = site + 'settings/personal-access-tokens/new?name=' + encodeURIComponent('Paper list') + '&description=' + encodeURIComponent('Lets my paper list sync, on one device') + '&expires_in=366&contents=write';
+const kind = ['iPhone', 'iPad', 'Android', 'Windows', 'Mac', 'Linux'].find(k => navigator.userAgent.includes(k)) || 'device', stampNow = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');      // GitHub wants a different name for each key
+$('mk-key').href = site + 'settings/personal-access-tokens/new?name=' + encodeURIComponent(`Paper list ${kind} ${stampNow}`) + '&description=' + encodeURIComponent('Lets my paper list sync, on one device') + '&expires_in=366&contents=write';
 const clock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); let fixing = false;
 Sync.onState(s => {
   const off = s.state === 'off', bad = s.state === 'fix', head = $('synced');

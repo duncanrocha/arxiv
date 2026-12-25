@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=10">
 </head><body>
 <header><div class="in">
 <h1>Duncan's paper list</h1>
@@ -85,7 +85,7 @@
 <p>Your feedback can stay the same on every device, through a file in a private repository on your GitHub account. What you've already done on this device is kept and combined with the rest.</p>
 <ol class="steps">
 <li><p><strong>Make the repository, once.</strong> <a id="mk-repo" target="_blank" rel="noopener noreferrer">Open GitHub's form</a>, already filled in. Check that it says Private, then press Create repository.</p></li>
-<li><p><strong>Make a key on each device.</strong> <a id="mk-key" target="_blank" rel="noopener noreferrer">Open GitHub's key form</a>. Under Repository access, choose Only select repositories and pick that one. Under Permissions, check that Contents says Read and write. Press Generate token and copy it.</p></li>
+<li><p><strong>Make a key on each device.</strong> <a id="mk-key" target="_blank" rel="noopener noreferrer">Open GitHub's key form</a>. Under Repository access, choose Only select repositories and pick that one. Under Permissions, check that Contents says Read and write. The key lasts a year unless you change Expiration. Press Generate token and copy it.</p></li>
 <li><p><strong>Paste the key here.</strong></p>
 <form id="sync-form"><label for="sync-repo">Repository</label><input id="sync-repo" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="140">
 <label for="sync-key">Key</label><input id="sync-key" name="password" type="password" autocomplete="current-password" maxlength="300" placeholder="github_pat_…"><button class="main">Start syncing</button></form>
@@ -101,5 +101,5 @@
 </main>
 <footer class="in">Titles, authors and abstracts come from arXiv. This page isn't run or endorsed by arXiv.</footer>
 <div id="toast" role="status" hidden></div>
-<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=9"></script><script src="store.js?v=9"></script><script src="sync.js?v=9"></script><script src="app.js?v=9"></script>
+<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=10"></script><script src="store.js?v=10"></script><script src="sync.js?v=10"></script><script src="app.js?v=10"></script>
 </body></html>
