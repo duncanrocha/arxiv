@@ -1,4 +1,4 @@
-name: Collect a year of listings once
+name: Collect INSPIRE references once
 on:
   push:
     branches: [trends-data]
@@ -14,4 +14,4 @@ jobs:
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add year.json.gz && git commit -qm "Collected listings [skip ci]" && git push
+          git add inspire.json.gz && git commit -qm "Collected references [skip ci]" && git push
