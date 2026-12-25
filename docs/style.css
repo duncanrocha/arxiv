@@ -99,3 +99,4 @@ g.dot:focus-visible{outline:none}g.dot:is(:hover,:focus-visible) :is(circle:not(
 :has(#v5:not([hidden])) #toast{bottom:auto;top:12px}
 @media(max-width:600px){.wide{display:none}nav{gap:0}nav a{padding-inline:12px}#s-tools form{flex:1 0 100%}#s-tools input{flex:1}.keys button{flex:1 1 30%;padding-inline:6px}#find{width:100%}.bar label[for=find]{flex:1 0 100%}}
 .bar button[aria-pressed=true]{background:var(--fill);border-color:var(--link);color:var(--link);font-weight:600}
+@media(max-width:430px){nav a{padding-inline:8px;font-size:16px}.in{padding-inline:16px}}
