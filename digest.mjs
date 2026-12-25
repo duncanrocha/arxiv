@@ -15,8 +15,8 @@ function plain(t) {
   let s = String(t || '');
   if (/[\\$]/.test(s)) {
     s = s.replace(/\\texorpdfstring\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g, '$2');
-    s = s.replace(/\\(?:mathrm|mathcal|mathbf|mathbb|mathit|mathsf|mathfrak|text|textit|textbf|textrm|rm|cal|bf|it|boldsymbol|bm|left|right|displaystyle|operatorname|overline|bar|tilde|hat|vec|emph|big|Big)(?![A-Za-z])\s*/g, '');
-    s = s.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2').replace(/\\([A-Za-z]+)\s?/g, (m, w) => SIGN[w] ?? w).replace(/\\[,;:! ]/g, ' ').replace(/\\([%&_#{}$])/g, '$1');
+    s = s.replace(/\\(?:mathrm|mathcal|mathbf|mathbb|mathit|mathsf|mathfrak|text|textit|textbf|textrm|texttt|textsc|textsf|tt|rm|cal|bf|it|boldsymbol|bm|left|right|displaystyle|operatorname|overline|bar|tilde|hat|vec|emph|big|Big)(?![A-Za-z])\s*/g, '');
+    s = s.replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1/$2').replace(/\\([A-Za-z]+)(\s?)/g, (m, w, gap) => SIGN[w] ?? SIGN[w.replace(/^var/, '')] ?? w + gap).replace(/\\[,;:! ]/g, ' ').replace(/\\([%&_#{}$])/g, '$1');
   }
   if (/\$/.test(t) || /\\[(\\A-Za-z]/.test(t)) s = s.replace(/\\[()[\]]/g, '').replace(/\$/g, '').replace(/\^\{([^{}]*)\}|\^(\S)/g, (m, a, b) => small(a ?? b, UP, '^')).replace(/_\{([^{}]*)\}|_(\S)/g, (m, a, b) => small(a ?? b, DOWN, '_')).replace(/[{}]/g, '');
   return s.replace(/~/g, ' ').replace(/--+/g, '-').replace(/\s+/g, ' ').trim();
