@@ -122,9 +122,13 @@ class Ranker {
     return C.filter(c => c.length > 1).sort((a, b) => b.length - a.length).map(c => {
       const sum = new Map(), seen = new Map();
       for (const i of c) for (const [t, x] of V[i]) { sum.set(t, (sum.get(t) || 0) + x); seen.set(t, (seen.get(t) || 0) + 1); }
-      const top = [...sum].filter(([t]) => seen.get(t) >= Math.max(2, c.length / 2)).map(([t, x]) => [t, x * seen.get(t) * Math.max(0.05, 1.1 - (all.get(t) - seen.get(t)) / Math.max(1, n - c.length) * 2)])   // words the other papers use too say little
-        .sort((a, b) => b[1] - a[1]).map(x => x[0]);
-      return { papers: c.map(i => ps[i]), terms: Ranker.pick(top.slice(0, 20), 3) };
+      // Words the other papers use too say little about this group.
+      const top = [...sum].filter(([t]) => seen.get(t) >= Math.max(2, c.length / 3)).map(([t, x]) => [t, x * seen.get(t) * Math.max(0.05, 1.1 - (all.get(t) - seen.get(t)) / Math.max(1, n - c.length) * 2)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+      const pairs = top.filter(t => t.includes(' '));
+      const whole = t => { const [x, y] = t.split(' '), k = seen.get(t) * 0.9;      // "matter annihilation" is part of "dark matter annihilation"
+        const pre = pairs.find(u => u !== t && u.endsWith(' ' + x) && c.filter(i => V[i].has(t) && V[i].has(u)).length >= k); return !pre ? t : pre.startsWith(y + ' ') ? pre : pre.split(' ')[0] + ' ' + t; };
+      let name = Ranker.pick(pairs.slice(0, 12).map(whole), 2); if (!name.length) name = Ranker.pick(top.filter(t => t.length > 4), 2);
+      return { papers: c.map(i => ps[i]), terms: name };
     });
   }
   // Places on a map: the more alike two papers are, the closer they sit. Classical scaling, then stress reduction.
