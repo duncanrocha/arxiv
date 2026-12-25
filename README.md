@@ -17,6 +17,16 @@ No address is written into the files, so nothing here changes.
 2. In **Settings > Pages**, enter the domain under Custom domain, and add the DNS record that GitHub's help asks for at your domain provider.
 3. Open the page at the new address and press **Import**.
 
+## Sync across devices
+Open **Sync across devices** on the page. It has the links and the steps:
+1. Make a **private** repository, `arxiv-feedback`. Not this one, which is public.
+2. On each device, make a fine-grained personal access token for that repository alone, with Contents: Read and write.
+3. Paste it into the page.
+
+The page keeps everything in one file there, `feedback.json`. Each like, folder or note carries the time it last changed, and the latest change wins, so devices can be offline and catch up later. GitHub keeps every earlier version of the file.
+The token stays in the browser. Any page at the same web address could read it, which includes a personal site at `USERNAME.github.io`. A domain of its own for this page would separate the two.
+To stop syncing on a device, press **Remove the key from this device**, and delete the token on GitHub.
+
 ## What happens each weekday
 At 10:41 and 14:41 UTC the job reads the last 30 days of hep-ph and hep-th from arXiv and republishes the page. The page ranks them when you open it.
 GitHub can start a job late. If arXiv is down, the job uses its daily feed, and if that fails too, the last list stays up.
@@ -35,12 +45,13 @@ In `config.json`:
 - `coauthor_areas`: fields where a co-author's name counts, because other fields have people with the same names
 - `inspire_author`: the INSPIRE profile to follow
 
-Everything in the repository is public, including your co-author list. What you do on the page is not: likes, saved and hidden papers, folders, notes, topics and names stay in your browser.
+Everything in the repository is public, including your co-author list. What you do on the page is not: likes, saved and hidden papers, folders, notes, topics and names stay in your browser, and in your private repository if you turn on syncing.
 
 ## The files
 - `update.py`: reads arXiv and INSPIRE, writes `docs/papers.json`
 - `docs/rank.js`: ranking, groups and the map's layout. The numbers to adjust are at the top.
 - `docs/store.js`: what your browser keeps, and how two copies merge
+- `docs/sync.js`: reads and writes that data in your private repository
 - `docs/app.js`, `docs/style.css`, `docs/index.html`: the page
 
 Titles and abstracts come from arXiv, which doesn't run or endorse this page.

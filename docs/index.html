@@ -3,17 +3,19 @@
 <title>Duncan's paper list</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="lib/katex.min.css"><link rel="stylesheet" href="style.css?v=9">
 </head><body>
 <header><div class="in">
 <h1>Duncan's paper list</h1>
 <p id="stamp">Loading your list</p>
+<p id="synced" hidden><span></span> <a href="#sync">Set up</a></p>
 <nav aria-label="Views"><a href="#for-you" id="t1">For you</a><a href="#saved" id="t2">Saved</a><a href="#names" id="t3"><span>Names<span class="wide"> I follow</span></span></a><a href="#hidden" id="t4">Hidden</a></nav>
 </div></header>
 <main class="in">
 <p class="warn" id="warn" role="status" hidden></p>
+<p class="warn" id="trouble" role="status" hidden></p>
 
 <section id="v1" aria-labelledby="t1">
 <div class="bar" id="bar">
@@ -74,12 +76,30 @@
 <div id="hidden"></div>
 </section>
 
+<details id="sync"><summary>Sync across devices</summary>
+<div id="sync-on" hidden>
+<p id="sync-text"></p>
+<div class="bar"><button id="sync-now">Sync now</button><button id="sync-change">Use a new key</button><button id="sync-off">Remove the key from this device</button></div>
+</div>
+<div id="sync-set">
+<p>Your feedback can stay the same on every device, through a file in a private repository on your GitHub account. What you've already done on this device is kept and combined with the rest.</p>
+<ol class="steps">
+<li><p><strong>Make the repository, once.</strong> <a id="mk-repo" target="_blank" rel="noopener noreferrer">Open GitHub's form</a>, already filled in. Check that it says Private, then press Create repository.</p></li>
+<li><p><strong>Make a key on each device.</strong> <a id="mk-key" target="_blank" rel="noopener noreferrer">Open GitHub's key form</a>. Under Repository access, choose Only select repositories and pick that one. Under Permissions, check that Contents says Read and write. Press Generate token and copy it.</p></li>
+<li><p><strong>Paste the key here.</strong></p>
+<form id="sync-form"><label for="sync-repo">Repository</label><input id="sync-repo" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="140">
+<label for="sync-key">Key</label><input id="sync-key" name="password" type="password" autocomplete="current-password" maxlength="300" placeholder="github_pat_…"><button class="main">Start syncing</button></form>
+<p class="msg" id="sync-msg" role="status"></p></li>
+</ol>
+<p class="soft">The key stays in this browser and opens only that repository. Any page at this web address could read it, your personal website's included. If your browser offers to save it as a password, that makes it easy to paste again after clearing site data.</p>
+</div></details>
+
 <details id="data"><summary>Back up or move your data</summary>
-<p>Your likes, saved and hidden papers, folders, notes, topics and names are kept in this browser, for this web address only. To use them on another device, export them here and import the file there. Importing adds to what's there, and the latest change to anything wins.</p>
+<p>Your likes, saved and hidden papers, folders, notes, topics and names are kept in this browser, for this web address only, unless you sync them. An export holds all of it except the sync key. Importing adds to what's there, and the latest change to anything wins.</p>
 <div class="bar"><button id="save">Export everything</button><button id="load">Import</button></div>
 <input type="file" id="file" accept=".json,.txt,application/json,text/plain" aria-label="Backup file to import" hidden></details>
 </main>
 <footer class="in">Titles, authors and abstracts come from arXiv. This page isn't run or endorsed by arXiv.</footer>
 <div id="toast" role="status" hidden></div>
-<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=8"></script><script src="store.js?v=8"></script><script src="app.js?v=8"></script>
+<script src="lib/katex.min.js"></script><script src="lib/auto-render.min.js"></script><script src="rank.js?v=9"></script><script src="store.js?v=9"></script><script src="sync.js?v=9"></script><script src="app.js?v=9"></script>
 </body></html>

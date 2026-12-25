@@ -9,7 +9,7 @@ const okKey = /^(?:p\|[\w.\-\/]{4,40}\|(?:vote|saved|hidden|note|in\|[^|]{1,90})
 const okVal = v => v === null || v === 1 || v === -1 || (typeof v === 'string' && v.length <= 5000);
 const text = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
 const S = { f: {}, p: {} };
-let last = 0, works = true, tell = () => {};
+let last = 0, works = true; const ears = [], tell = remote => { for (const f of ears) f(remote); };
 const slug = s => Rank.words(s, true).join(' ').slice(0, 80) || String(s).toLowerCase().replace(/\|/g, ' ').trim().slice(0, 80);
 
 function clean(d) {                    // take in only what fits, whatever the file or browser holds
@@ -30,11 +30,15 @@ function merge(d) {                    // the later change wins, fact by fact, i
   return n;
 }
 const read = () => { try { return clean(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return { f: {}, p: {} }; } };
+// One text for one state: sorted, one fact to a line, and only the papers that still carry a mark.
+function tidy(d) {
+  const f = Object.keys(d.f).sort(), live = new Set(); for (const k of f) if (d.f[k][0] !== null && k.startsWith('p|')) live.add(k.split('|')[1]);
+  const line = (k, v) => JSON.stringify(k) + ':' + JSON.stringify(v), paper = m => ({ title: m.title, authors: m.authors, cat: m.cat, date: m.date, ...(m.more ? { more: m.more } : {}), ...(m.abstract ? { abstract: m.abstract } : {}) });
+  return '{"kind":"paper-list","v":1,"f":{\n' + f.map(k => line(k, d.f[k])).join(',\n') + '\n},"p":{\n' + [...live].sort().filter(id => d.p[id]).map(id => line(id, paper(d.p[id]))).join(',\n') + '\n}}\n';
+}
 function save() {
   merge(read());                       // another tab may have written since
-  const live = new Set(); for (const [k, r] of Object.entries(S.f)) if (r[0] !== null && k.startsWith('p|')) live.add(k.split('|')[1]);
-  const p = {}; for (const id of live) if (S.p[id]) p[id] = S.p[id];
-  try { localStorage.setItem(KEY, JSON.stringify({ v: 1, f: S.f, p })); works = true; } catch { works = false; }
+  try { localStorage.setItem(KEY, tidy(S)); works = true; } catch { works = false; }
   return works;
 }
 const get = k => S.f[k]?.[0] ?? null;
@@ -44,7 +48,7 @@ function set(changes, ...papers) {
   for (const p of papers) { const full = [changes[`p|${p.id}|vote`], changes[`p|${p.id}|saved`]].some(Boolean) || S.p[p.id]?.abstract, m = { title: p.title, authors: p.authors.slice(0, 30), cat: p.cat, date: p.date };
     const more = p.authors.length - m.authors.length + (p.more || 0); if (more) m.more = more; if (full && p.abstract) m.abstract = p.abstract; if (!S.p[p.id] || m.abstract) S.p[p.id] = m; }
   for (const [k, v] of Object.entries(changes)) { before[k] = get(k); S.f[k] = [v, last]; }
-  save(); tell();
+  save(); tell(false);
   return () => { set(before); };
 }
 function group(kind) { return Object.entries(S.f).filter(([k, r]) => r[0] !== null && k.startsWith(kind + '|')).map(([k, r]) => ({ slug: k.slice(kind.length + 1), name: r[0], t: r[1] })).sort((a, b) => a.name.localeCompare(b.name)); }
@@ -53,12 +57,12 @@ function marks() {                     // everything about each paper, together
   for (const [k, [v, t]] of Object.entries(S.f)) { if (v === null || !k.startsWith('p|')) continue; const [, id, what, folder] = k.split('|'); let x = m.get(id); if (!x) m.set(id, x = { id, folders: [], t: {} }); if (what === 'in') { if (get('folder|' + folder)) x.folders.push(folder); } else { x[what] = v; x.t[what] = t; } }
   return m;
 }
-const dump = () => { merge(read()); const d = { kind: 'paper-list', v: 1, f: S.f, p: S.p }; return JSON.stringify(d); };
+const dump = () => { merge(read()); return tidy(S); };
 
 merge(read());
 if (!S.f['folder|to read']) S.f['folder|to read'] = ['To read', 1];
 try { const v = JSON.parse(localStorage.getItem(OLD) || '[]'); if (Array.isArray(v)) for (const n of v) if (typeof n === 'string' && n.trim()) { const k = 'name|' + Rank.parts(n).join(' '); if (!S.f[k] && okKey.test(k)) S.f[k] = [n, 1]; } } catch { works = false; }
 save();
-addEventListener('storage', e => { if (e.key === KEY && merge(read())) tell(); });
-globalThis.Store = { get, set, group, marks, slug, dump, paper: id => S.p[id] && { id, ...S.p[id] }, load: d => { const n = merge(clean(d)); save(); tell(); return n; }, onChange: f => { tell = f; }, get works() { return works; } };
+addEventListener('storage', e => { if (e.key === KEY && merge(read())) tell(true); });
+globalThis.Store = { get, set, group, marks, slug, dump, paper: id => S.p[id] && { id, ...S.p[id] }, load: (d, remote = false) => { const n = merge(clean(d)); save(); if (n) tell(remote); return n; }, tidy: d => tidy(clean(d)), onChange: f => { ears.push(f); }, get works() { return works; } };
 })();

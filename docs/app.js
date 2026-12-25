@@ -285,13 +285,16 @@ const V = { 'for-you': ['v1', 't1', drawList], saved: ['v2', 't2', drawSaved], n
 let here = 'for-you', quiet = false;
 function paint() { if (D && dirty.delete(here)) V[here][2](); }
 // Redraws after a change, and keeps the paper you pressed (or the next one) where it was on the screen.
-function draw() {
+let waiting = false; addEventListener('focusout', () => setTimeout(() => { if (waiting && document.activeElement?.tagName !== 'TEXTAREA') draw(true); }));
+function draw(remote) {
+  if (remote && document.activeElement?.tagName === 'TEXTAREA') { waiting = true; return; }      // don't pull a note away while it's being typed
   if (quiet) { M = Store.marks(); for (const k in V) if (k !== here) dirty.add(k); return; }
-  const f = document.activeElement, key = f?.dataset?.key, card = f?.closest?.('.paper'), sec = $(V[here][0]);
-  const cards = [...sec.querySelectorAll('.paper')], i = cards.indexOf(card), next = i < 0 ? [] : cards.slice(i).map(c => c.dataset.id), top = card?.getBoundingClientRect().top, open = new Set(cards.filter(c => c.querySelector(':scope > div > details:not(.note)')?.open).map(c => c.dataset.id));
+  waiting = false;
+  const f = document.activeElement, key = f?.dataset?.key, sec = $(V[here][0]), cards = [...sec.querySelectorAll('.paper')];
+  const card = f?.closest?.('.paper') || (remote && scrollY > 200 && cards.find(c => c.getBoundingClientRect().bottom > 60)) || null, i = cards.indexOf(card), next = i < 0 ? [] : cards.slice(i).map(c => c.dataset.id), top = card?.getBoundingClientRect().top, open = new Set(cards.filter(c => c.querySelector(':scope > div > details:not(.note)')?.open).map(c => c.dataset.id));
   refresh(); for (const k in V) dirty.add(k); if (!D) return; tabs(); paint();
   const got = new Map([...sec.querySelectorAll('.paper')].map(c => [c.dataset.id, c])); for (const id of open) { const x = got.get(id)?.querySelector(':scope > div > details:not(.note)'); if (x) x.open = true; }
-  const id = next.find(x => got.has(x)); if (!id) return; const c = got.get(id); scrollBy(0, c.getBoundingClientRect().top - top);
+  const id = next.find(x => got.has(x)); if (!id) return; const c = got.get(id); scrollBy(0, c.getBoundingClientRect().top - top); if (!key) return;
   const act = key?.slice(next[0].length); ([...c.querySelectorAll('[data-key]')].find(b => b.dataset.key === id + act) || c.querySelector('[data-key]'))?.focus({ preventScroll: true });
 }
 const tabs = () => { const n = (i, k) => { let s = $(i).querySelector('.num'); if (!s) $(i).append(s = el('span', 'num')); s.textContent = k ? ` ${k}` : ''; }; n('t2', saved().length); n('t3', names.length); n('t4', [...M.values()].filter(m => m.hidden).length); };
@@ -306,7 +309,7 @@ function route() {
   }
   let h = location.hash.slice(1); if (h === 'saved' || h === 'groups' || h === 'map') { const v = h === 'saved' ? 'list' : h; if (v !== view) dirty.add('saved'); view = v; h = 'saved'; } here = V[h] ? h : 'for-you'; if (here === 'one-by-one') past = [];
   for (const k in V) { $(V[k][0]).hidden = k !== here; $(V[k][1]).removeAttribute('aria-current'); } $(V[here][1]).setAttribute('aria-current', 'page');
-  $('data').hidden = here === 'one-by-one'; if (here === 'one-by-one') dirty.add(here); paint();
+  $('data').hidden = $('sync').hidden = here === 'one-by-one'; if (here === 'one-by-one') dirty.add(here); paint();
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 
@@ -321,7 +324,30 @@ $('file').onchange = async () => {
   const { n, c } = follow(list); if (n) change(c, `Imported ${count(n, 'name')}.`); else say('You already follow all of those names.');
 };
 
-refresh(); route();
+// ---------- sync ----------
+const site = 'https://github.com/'; $('mk-repo').href = site + 'new?name=' + Sync.name + '&visibility=private&description=' + encodeURIComponent('Feedback from my paper list');
+$('mk-key').href = site + 'settings/personal-access-tokens/new?name=' + encodeURIComponent('Paper list') + '&description=' + encodeURIComponent('Lets my paper list sync, on one device') + '&expires_in=366&contents=write';
+const clock = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); let fixing = false;
+Sync.onState(s => {
+  const off = s.state === 'off', bad = s.state === 'fix', head = $('synced');
+  head.hidden = false; head.firstElementChild.textContent = off ? 'Not syncing: this browser has no key.' : bad ? 'Not syncing.' : s.state === 'wait' ? 'Sync is waiting.' : s.state === 'busy' ? 'Syncing' : `Synced at ${clock(s.at)}`;
+  head.lastElementChild.textContent = off ? 'Set up' : bad ? 'Fix it' : 'Details';
+  $('trouble').hidden = !bad; if (bad) $('trouble').textContent = 'Your feedback isn’t syncing. ' + s.text + ' Everything you’ve done is still kept on this device.';
+  $('sync-on').hidden = off; $('sync-set').hidden = !off && !bad && !fixing; if (!$('sync-repo').value || document.activeElement !== $('sync-repo')) $('sync-repo').value = s.repo;
+  $('sync-text').textContent = off ? '' : s.state === 'busy' ? `Syncing with ${s.repo}.` : s.state === 'on' ? `This device syncs with ${s.repo}. Last synced at ${clock(s.at)}.${s.added ? ` Key added ${day(s.added)}.` : ''}` : s.text;
+});
+$('sync-form').addEventListener('submit', async e => {
+  e.preventDefault(); const b = e.submitter || $('sync-form').querySelector('button'); b.disabled = true; $('sync-msg').textContent = 'Checking the key with GitHub.';
+  const r = await Sync.connect($('sync-repo').value, $('sync-key').value); b.disabled = false; if (r.bad) { $('sync-msg').textContent = r.bad; return; }
+  $('sync-key').value = ''; $('sync-msg').textContent = ''; fixing = false; $('sync-set').hidden = true;
+  say('Syncing is on. ' + (r.got ? `${count(r.got, 'change')} came from your other devices.` : 'Your feedback is in the repository.') + (r.kept ? '' : ' This browser won’t keep the key after you close the page.'));
+});
+$('sync-now').onclick = () => Sync.now(); $('sync-change').onclick = () => { fixing = !fixing; $('sync-set').hidden = !fixing && Sync.state.state !== 'fix'; if (fixing) $('sync-key').focus(); };
+$('sync-off').onclick = () => { fixing = false; Sync.forget(); say('The key is gone from this device, and your feedback is still here. To make the key useless everywhere, delete it on GitHub too.'); };
+const openSync = () => { $('sync').hidden = false; $('sync').open = true; $('sync').scrollIntoView(); };
+$('synced').lastElementChild.addEventListener('click', e => { e.preventDefault(); openSync(); });
+
+refresh(); route(); if (location.hash === '#sync') openSync(); Sync.start();
 fetch('papers.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw r.status; return r.json(); }).then(async d => {
   $('stamp').textContent = `Ranking ${count(d.papers.length, 'paper')}`; await new Promise(r => setTimeout(r, 30));
   R = new Rank.Ranker(d); D = d; refresh();
