@@ -160,7 +160,7 @@ function drawSaved() {
   if (view === 'groups') return drawGroups(all);
   $('saved').replaceChildren(...(ps.length ? ps.map(m => paper(known(m.id), { saved: true })) : [box('Nothing in this folder yet. Press its name on any saved paper to add it.')]));
 }
-for (const v of ['list', 'groups', 'map']) $('s-' + v).onclick = () => { view = v; drawSaved(); };
+for (const v of ['list', 'groups', 'map']) $('s-' + v).onclick = () => { view = v; history.pushState(null, '', v === 'list' ? '#saved' : '#' + v); drawSaved(); };
 $('folder').onchange = drawSaved;
 function folder(name) {                       // a name that isn't taken gets a new folder
   name = name.trim().replace(/\s+/g, ' ').slice(0, 60); if (!name) return { bad: 'Type a name for the folder first.' };
@@ -302,7 +302,7 @@ function route() {
     history.replaceState(null, '', '#names');
     if (got.length) $('msg').replaceChildren('This link holds: ' + got.join(', ') + '. ', btn(`Add ${count(got.length, 'name')}`, () => { $('msg').textContent = ''; const { n, c } = follow(got); n ? change(c, `Added ${count(n, 'name')}.`) : say('You already follow all of these.'); }, 'main'));
   }
-  const h = location.hash.slice(1); here = V[h] ? h : 'for-you'; if (here === 'one-by-one') past = [];
+  let h = location.hash.slice(1); if (h === 'saved' || h === 'groups' || h === 'map') { const v = h === 'saved' ? 'list' : h; if (v !== view) dirty.add('saved'); view = v; h = 'saved'; } here = V[h] ? h : 'for-you'; if (here === 'one-by-one') past = [];
   for (const k in V) { $(V[k][0]).hidden = k !== here; $(V[k][1]).removeAttribute('aria-current'); } $(V[here][1]).setAttribute('aria-current', 'page');
   $('data').hidden = here === 'one-by-one'; if (here === 'one-by-one') dirty.add(here); paint();
 }
