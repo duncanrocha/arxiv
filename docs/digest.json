@@ -1,8 +1,8 @@
 {
  "about": "The newest arXiv batch, ranked from published papers alone. Written by a daily job with ordinary code.",
- "updated": "2026-12-25T23:06+00:00",
- "day": "2026-12-25",
- "new_batch": true,
+ "updated": "2026-12-28T15:16+00:00",
+ "day": "2026-12-28",
+ "new_batch": false,
  "batch": {
   "day": "2026-12-25",
   "weekday": "Friday",
@@ -14,13 +14,13 @@
    "hep-ph": {
     "new": 27,
     "cross_listed": 14,
-    "usual_new": 38,
-    "usual_cross_listed": 18
+    "usual_new": 34,
+    "usual_cross_listed": 16
    },
    "hep-th": {
     "new": 49,
     "cross_listed": 31,
-    "usual_new": 39,
+    "usual_new": 44,
     "usual_cross_listed": 25
    }
   }
@@ -36,7 +36,7 @@
    "category": "hep-ph",
    "date": "2026-12-23",
    "listing": "new",
-   "score": 159,
+   "score": 157,
    "closeness": "close to your work",
    "topic": "Dark matter models",
    "keywords": [
@@ -59,7 +59,7 @@
    "category": "hep-ph",
    "date": "2026-12-24",
    "listing": "new",
-   "score": 95,
+   "score": 94,
    "closeness": "close to your work",
    "topic": "Dark matter models",
    "keywords": [
@@ -82,7 +82,7 @@
    "category": "hep-ph",
    "date": "2026-12-24",
    "listing": "new",
-   "score": 74,
+   "score": 73,
    "closeness": "related to your work",
    "topic": "Direct detection",
    "keywords": [
@@ -229,7 +229,7 @@
    "category": "hep-ph",
    "date": "2026-12-21",
    "listing": "new",
-   "score": 46,
+   "score": 47,
    "closeness": "not close to your work",
    "topic": "Dark matter models",
    "keywords": [
@@ -323,22 +323,22 @@
   {
    "name": "Field theory and symmetry",
    "papers": 19,
-   "usual": 15.3
+   "usual": 15.4
   },
   {
    "name": "QCD and hadrons",
    "papers": 16,
-   "usual": 22.1
+   "usual": 21.6
   },
   {
    "name": "Strings and supergravity",
    "papers": 16,
-   "usual": 10.1
+   "usual": 10.3
   },
   {
    "name": "Black holes and gravity",
    "papers": 15,
-   "usual": 9.1
+   "usual": 9.4
   },
   {
    "name": "Scattering amplitudes",
@@ -348,27 +348,27 @@
   {
    "name": "Early universe",
    "papers": 5,
-   "usual": 5.2
+   "usual": 5.4
   },
   {
    "name": "Colliders and flavor",
    "papers": 4,
-   "usual": 7.7
+   "usual": 7.6
   },
   {
    "name": "Holography and quantum information",
    "papers": 4,
-   "usual": 7.5
+   "usual": 7.4
   },
   {
    "name": "Dark matter models",
    "papers": 3,
-   "usual": 2.6
+   "usual": 2.5
   },
   {
    "name": "Axions and dark photons",
    "papers": 2,
-   "usual": 3.1
+   "usual": 2.8
   },
   {
    "name": "Neutrinos",
@@ -388,7 +388,7 @@
   {
    "name": "Everything else",
    "papers": 10,
-   "usual": 8.4
+   "usual": 8.6
   }
  ]
 }
