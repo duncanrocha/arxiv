@@ -1,424 +1,376 @@
 {
  "about": "The newest arXiv batch, ranked from published papers alone. Written by a daily job with ordinary code.",
- "updated": "2026-12-31T21:04+00:00",
- "day": "2026-12-31",
+ "updated": "2027-01-01T17:17+00:00",
+ "day": "2027-01-01",
  "new_batch": true,
  "batch": {
-  "day": "2026-12-31",
-  "weekday": "Thursday",
+  "day": "2027-01-01",
+  "weekday": "Friday",
   "source": "feed",
-  "papers": 143,
-  "ranked": 143,
-  "size": "larger than a usual Thursday",
+  "papers": 131,
+  "ranked": 131,
+  "size": "larger than a usual Friday",
   "categories": {
    "hep-ph": {
-    "new": 52,
-    "cross_listed": 21,
-    "usual_new": 39,
-    "usual_cross_listed": 15
+    "new": 30,
+    "cross_listed": 12,
+    "usual_new": 34,
+    "usual_cross_listed": 17
    },
    "hep-th": {
-    "new": 55,
-    "cross_listed": 37,
-    "usual_new": 40,
-    "usual_cross_listed": 26
+    "new": 70,
+    "cross_listed": 31,
+    "usual_new": 44,
+    "usual_cross_listed": 25
    }
   }
  },
  "top": [
   {
-   "id": "2612.47317",
-   "title": "Next-to-leading-order QCD corrections to radiative decays of T_bcbc tetraquarks into heavy quarkonia",
+   "id": "2612.50169",
+   "title": "High-energy xenon recoils from thermal Majorana dark matter in the muon portal",
    "authors": [
-    "Yu-Dong Zhang",
-    "Zai-Fu Jiang"
+    "Da Huang",
+    "Jia-Jun Wu",
+    "Chao-Qiang Geng"
    ],
    "more_authors": 0,
    "category": "hep-ph",
-   "date": "2026-12-29",
+   "date": "2026-12-31",
    "listing": "new",
-   "score": 103,
-   "closeness": "close to your work",
-   "topic": "QCD and hadrons",
-   "keywords": [
-    "heavy quarkonia",
-    "tetraquarks"
-   ],
-   "past_coauthors": [],
-   "reason": "cites 2 of the works that your paper “The non-relativistic effective field theory of dark matter-electron interactions” cites, such as Shtabovenko et al. 2023 and Mertig et al. 1990; shares “radiative decay”, “lhc” and “rate” with your paper “Machine-Learning Analysis of Radiative Decays to Dark Matter at the LHC”",
-   "abstract": "We calculate the next-to-leading-order (NLO) QCD corrections to the radiative decays of S-wave T_bcbc tetraquarks into J/ψ, Υ, η_c and η_b within the framework of nonrelativistic QCD at leading order in the heavy quark velocities. We obtain complete analytic expressions for the short-distance coefficients, including all interference terms between different spin and color configurations. With two sets of matrix elements from potential models, we find that interference can strongly suppress the scalar decay widths. For the most copiously produced tensor state, the NLO corrections at the central scale enhance the J/ψ+γ width by about 80% in both models. The enhancement of the Υ+γ width is 9% in Model I and 40% in Model II. The NLO corrections reduce the renormalization scale dependence of the decay widths in most channels. In several channels the NLO widths become negative, indicating poor perturbative convergence. We further combine our branching fractions with the T_bcbc production yields at the LHC. In both models the largest Υ+γ yield comes from a scalar state, despite the larger production rate of the tensor state. This channel allows searches for T_bcbc states below the J/ψΥ threshold."
-  },
-  {
-   "id": "2612.48719",
-   "title": "Phase-Space Reprocessing of Freeze-In Dark Matter by Dark-Sector Interactions",
-   "authors": [
-    "Junyi Qiu",
-    "Xuewen Liu",
-    "Bin Zhu"
-   ],
-   "more_authors": 0,
-   "category": "hep-ph",
-   "date": "2026-12-30",
-   "listing": "new",
-   "score": 95,
+   "score": 112,
    "closeness": "close to your work",
    "topic": "Dark matter models",
    "keywords": [
-    "dark sector",
-    "elastic scattering",
-    "WDM"
-   ],
-   "past_coauthors": [],
-   "reason": "cites 2 of the works that your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter” cites, such as Krnjaic 2017 and Planck 2018; shares “dark matter”, “relativistic”, “scattering” and “momentum” with your paper “The non-relativistic effective field theory of dark matter-electron interactions”",
-   "abstract": "The momentum distribution of freeze-in (FI) dark matter (DM) can be substantially modified by subsequent dark-sector interactions. We consider a dark sector in which DM annihilation populates a relativistic bath, with the same interaction also mediating elastic scattering between DM and the bath. We investigate the interplay between chemical conversion and kinetic redistribution by solving the momentum-dependent Boltzmann equation for DM coupled to the dark-sector energy equation. Moments of the individual collision terms reveal how momentum-dependent chemical depletion and elastic scattering contribute to the nonmonotonic evolution of the characteristic comoving momentum. Dark-sector reprocessing can significantly enhance the late-time velocity dispersion, with elastic scattering contributing to further momentum redistribution after the abundance has stabilized. We also quantify the effect on the mass-warmness relation using the velocity-equivalent thermal warm dark matter (WDM) mass. Along the parameter trajectories considered, matching the late-time root-mean-square speed of a 5.7 keV thermal WDM relic requires a DM mass of 51.4 keV for pure FI and 139.1 keV with dark-sector reprocessing."
-  },
-  {
-   "id": "2612.48646",
-   "title": "Can Higgs-portal fermionic dark matter mimic the quark-matter signatures in the neutron-star mass-radius curve?",
-   "authors": [
-    "Monmoy Molla",
-    "Shahil Akhtar",
-    "Mehedi Kalam"
-   ],
-   "more_authors": 0,
-   "category": "astro-ph.HE",
-   "date": "2026-12-27",
-   "listing": "cross",
-   "score": 95,
-   "closeness": "close to your work",
-   "topic": "Dark matter models",
-   "keywords": [
-    "quark matter",
-    "neutron star",
-    "Higgs portal"
-   ],
-   "past_coauthors": [],
-   "reason": "cites 2 of the works that your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter” cites, such as Arcadi et al. 2019 and Cline et al. 2013; shares “higgs portal”, “dark matter” and “coupled” with it too",
-   "abstract": "Recent Bayesian analyses of neutron-star (NS) mass-radius curves identify two geometric criteria favoring deconfined quark matter in NS cores: a local radius maximum (dR/dM=0) at a mass M_(turn)>1.7 M_☉, and a radius contrast X=[R(2.0)-R(1.6)]-[R(1.6)-R(1.4)]>-0.2 km. Since dark matter (DM) captured in NSs also alters their structure, we ask whether a dark core could mimic this signature. We construct 15,000 DM-admixed equations of state (EoSs) using three density-dependent relativistic mean-field models (DDB, DDBy, GDFM) coupled to Higgs-portal fermionic DM (m_χ=200 GeV, y_(DM)=0.01), with 5,000 DM Fermi momenta k_F^(DM)in[0,0.06] GeV per model. DM softens the EoS monotonically, and 2.0 M_☉ stars survive only up to k_F^(max)=0.0325, 0.0146, and 0.0419 GeV for DDB, DDBy, and GDFM, respectively (7,418 EoSs, 49.45%). For these, X spans [-0.511,-0.364], [-0.931,-0.769], and [-0.393,-0.240] km (medians -0.383, -0.782, -0.256 km), respectively. Increasing k_F^(DM) drives X further from the quark-matter threshold, following a near-universal relation X(k_F^(DM))-X(0)≃-0.139 u^(3.87) km, where u=k_F^(DM)/k_F^(max) (root-mean-squared error (RMSE) =0.0056 km). No DM-admixed configuration yields X>-0.2 km (0/7,418) or M_(turn)>1.7 M_☉ (0/15,000; all lie in 1.05-1.57 M_☉). Hence these criteria are robust against contamination by Higgs-portal fermionic DM within the explored model space. Combining X with the compactness C_(1.4) helps to break the degeneracy between DM-admixed and hyperonic stars. Hyperon onset favors a larger R_(1.4) (smaller C_(1.4)), whereas DM raises C_(1.4) while making X more negative."
-  },
-  {
-   "id": "2612.48187",
-   "title": "Xenon Recoil Spectra from Anapole Dark Matter: Mass and Halo Dependence",
-   "authors": [
-    "Jorge Gamboa",
-    "Fernando Mendez",
-    "Natalia Arellano"
-   ],
-   "more_authors": 0,
-   "category": "hep-ph",
-   "date": "2026-12-30",
-   "listing": "new",
-   "score": 68,
-   "closeness": "related to your work",
-   "topic": "Direct detection",
-   "keywords": [
-    "dark photon",
-    "LUX-ZEPLIN",
-    "xenon recoil"
-   ],
-   "past_coauthors": [],
-   "reason": "cites 4 of the works that your paper “The non-relativistic effective field theory of dark matter-electron interactions” cites, such as Gresham et al. 2014, Baxter et al. 2021 and Fitzpatrick et al. 2012; shares “dark matter” with it too",
-   "abstract": "We investigate xenon nuclear recoils induced by Majorana dark matter coupled axially to a massive dark photon kinetically mixed with the electromagnetic field. Using isotope-resolved nuclear responses, we examine the dependence of the recoil spectrum on both dark-sector masses and the incident speed distribution. For the reference masses m_χ=300 GeV and M=0.3 GeV, the minimum and secondary maximum occur at 92.92 and 166.86 keV, respectively, for the phenomenological speed distribution. Throughout the 899 sampled mass pairs within 200≤m_χ/GeV≤500 and 0.3≤M/GeV≤3, the minimum remains between 90.42 and 93.22 keV. The non-monotonic structure persists at all these points in the Standard Halo Model, with minima between 87.25 and 95.95 keV. Motivated by the high-energy recoil reported by LUX-ZEPLIN (LZ), we incorporate energy reconstruction using 10,000 NEST-simulated nuclear recoils. For the reference masses and phenomenological distribution, the reconstructed yield ratio between 15-200 and 200-270 keV is 16.14. Visible dark-photon bounds and perturbative unitarity identify alternative mass combinations capable of producing one expected high-energy recoil under the adopted assumptions."
-  },
-  {
-   "id": "2612.48014",
-   "title": "Neutron Dark Decay in Rotating Compact Stars",
-   "authors": [
-    "P. S. Koliogiannis",
-    "M. Vikiaris",
-    "V. Petousis",
-    "Ch. C. Moustakidis"
-   ],
-   "more_authors": 0,
-   "category": "astro-ph.HE",
-   "date": "2026-12-30",
-   "listing": "cross",
-   "score": 61,
-   "closeness": "related to your work",
-   "topic": "Neutron stars",
-   "keywords": [
-    "neutron stars",
     "dark matter",
-    "chemical equilibration"
+    "xenon recoils",
+    "LUX-ZEPLIN"
    ],
    "past_coauthors": [],
-   "reason": "shares “neutron star”, “baryonic”, “stellar” and “baryon” with your paper “Primordial Neutron Stars”",
-   "abstract": "The presence of dark matter in neutron stars may leave observable signatures in their macroscopic properties, yet the extent to which these signatures encode the microscopic properties of the dark sector remains uncertain. Neutron dark decay, originally proposed to explain the neutron lifetime anomaly, provides a natural framework for addressing this question. Assuming chemical equilibrium between neutrons and self-interacting dark fermions, with the dark component phenomenologically suppressed above a cutoff density, we construct uniformly rotating neutron stars in general relativity up to the Kepler limit and follow their spin-down along sequences of constant baryon mass. The dark admixture at intermediate densities substantially reduces the radii of low- and intermediate-mass stars, improving agreement with recent observational constraints, while leaving the maximum mass nearly unchanged. Remarkably, the stellar radius decreases almost linearly with the fraction of the total baryon number carried by dark fermions, largely independently of the cutoff density and interaction strength. The cutoff density primarily determines the onset of a purely baryonic core, which shifts towards higher stellar masses with increasing rotation, particularly near the Kepler limit. In the limit of fast chemical equilibration, spin-down converts a substantial fraction of the dark fermions back into neutrons, potentially restoring a purely baryonic core. These findings suggest that radius measurements may constrain the dark-matter content of neutron stars despite the degeneracy in the underlying microscopic parameters, while spin-down may provide a mechanism for its progressive depletion."
+   "reason": "cites 4 of the works that your paper “Machine-Learning Analysis of Radiative Decays to Dark Matter at the LHC” cites, such as Baker et al. 2018, ATLAS 2019 and LZ 2024; shares “dark matter”, “pseudo dirac”, “muon” and “relic” with your paper “Discovering Dark Matter with the MUonE Experiment”",
+   "abstract": "The LUX-ZEPLIN experiment has reported a nuclear recoil candidate at 248 keV. We show that thermal Majorana dark matter coupled to muons can account for it while producing very few recoils at low energies. Two Majorana fermions interact with the photon through loops of a muon and a charged scalar. They couple to muons with equal strength and form a pseudo-Dirac state, so that an approximate dark charge protects their small mass splitting of about 300 keV. Elastic scattering through one photon is weak, because a Majorana fermion has only an anapole moment. The transition to the heavier fermion has a charge radius that couples to the whole nucleus, and the energy it requires shifts the recoils to high energies. A scalar close in mass to the dark matter enhances the transition, which compensates for the small number of sufficiently fast halo particles. We find that two-photon exchange dominates elastic scattering if the charged scalar is heavier than the dark matter by less than about 2 GeV, and that its interplay with the transition determines the viable mass gaps. With the coupling fixed by the relic abundance and the nuclear charge distribution measured in electron scattering, the model accounts for the candidate at all dark matter masses considered, from 0.5 to 5 TeV. The recoils from the transition are expected mainly between 100 and 300 keV, a pattern that larger xenon exposures can test."
   },
   {
-   "id": "2612.48178",
-   "title": "Neutron star within chiral SU(3) hadronic mean field model: Impact of scalar-cut potential and anisotropic pressure",
+   "id": "2612.51057",
+   "title": "Neutrino-Dark Matter Interactions in Spikes: Matter Potential, Flavor Composition, and Neutrino Mass",
    "authors": [
-    "Priyanshi",
-    "Arvind Kumar"
+    "K. S. Babu",
+    "Soumya Bonthu",
+    "P. S. Bhupal Dev",
+    "Anil Thapa"
    ],
    "more_authors": 0,
    "category": "hep-ph",
-   "date": "2026-12-30",
+   "date": "2026-12-31",
    "listing": "new",
-   "score": 61,
-   "closeness": "related to your work",
-   "topic": "Neutron stars",
+   "score": 97,
+   "closeness": "close to your work",
+   "topic": "Neutrinos",
    "keywords": [
-    "neutron stars",
-    "tidal deformability"
+    "active galactic nuclei",
+    "black hole",
+    "dark sector"
    ],
    "past_coauthors": [],
-   "reason": "cites 2 of the works that your paper “Primordial Neutron Stars” cites, such as Tolman 1939 and Oppenheimer et al. 1939; shares “neutron star”, “pressure”, “baryon” and “collapse” with it too",
-   "abstract": "The macroscopic properties of neutron stars are managed by microscopic interaction of dense matter and the support of pressure against gravitational collapse. We investigate the individual and combined influence of scalar-cut potential and pressure anisotropy on neutron stars properties within the framework of the chiral SU(3) hadronic mean field model. The equation of state (EoS) is constructed at zero temperature under charge-neutrality and β-equilibrium conditions including nucleons, hyperons, and Δ resonance. The standard σ-cut scheme is extended to incorporate the contributions of the scalar fields σ, ζ and δ through the baryon effective mass as scalar-cut potential. The obtained EoSs are employed to solve the modified Tolman-Oppenheimer-Volkoff equations incorporating pressure anisotropy through the Bowers-Liang formalism, to analyze the resulting mass-radius relations, tidal Love number, dimensionless tidal deformability, and redshift. Inclusion of additional baryons generally soften the EoS and reduce the maximum mass, whereas the scalar-cut potential stiffens the EoS for high density by restricting scalar field evolution. Both mechanisms increase the maximum supported mass but they produce contrasting effects on the tidal response. The scalar-cut potential increases the dimensionless tidal deformability, whereas increasing the anisotropy parameter reduces it. This reduction is governed by the inhibition of the quadrupolar tidal Love number, despite an increase in the stellar radius. These findings highlight the importance of jointly examining mass-radius relations and tidal observables to distinguish the effects of high-density EoS stiffening from those of anisotropic pressure support in neutron stars."
+   "reason": "cites 3 of the works that your paper “Freezing In Vector Dark Matter Through Magnetic Dipole Interactions” cites, such as Raffelt et al. 1987, Gondolo et al. 1990 and Planck 2018; shares “dark matter”, “lighter”, “fermion” and “vector” with it too",
+   "abstract": "Coherent forward scattering of neutrinos propagating in a dark matter (DM) background can modify their flavor composition. This effect can be large for high-energy neutrinos from active galactic nuclei, which cross the dense DM spike expected around the central black hole. We derive general expressions for the neutrino matter potential and DM-dependent neutrino mass for the case of fermion, scalar and vector DM with an isotropic momentum distribution, interacting with spin-(0, 1/2, 1) messengers. We then focus on Yukawa interactions of neutrinos with a dark sector consisting of a complex scalar and a Dirac fermion, with the lighter of the two identified as the DM. We constrain the couplings from cosmology, supernova 1987A, NGC 1068 neutrino flux, direct detection, decays of mesons, τ-lepton and Z boson, and from the W^± boson mass measurements. We show that the DM spike around the black hole survives only if the DM is an asymmetric relic with an exactly conserved dark U(1) quantum number. Under these conditions we find regions of parameter space where the neutrino flavor composition is modified at a level observable in future neutrino telescope data. Finally, we propose and analyze four radiative neutrino mass models wherein neutrino masses are induced through loop diagrams with dark sector particles, which are compatible with stable DM spikes."
   },
   {
-   "id": "2612.49081",
-   "title": "Heavy Axions from Enlarged Color with Reduced Higgs Tuning",
+   "id": "2612.49394",
+   "title": "Collider Searches for Physics Beyond the Standard Model",
    "authors": [
-    "Giacomo Cacciapaglia",
-    "Vigilante di Risi",
-    "Xu-Hui Jiang",
-    "Dan Lin",
-    "Teng Ma"
+    "Alexander Belyaev"
    ],
    "more_authors": 0,
    "category": "hep-ph",
    "date": "2026-12-30",
    "listing": "new",
-   "score": 55,
+   "score": 91,
+   "closeness": "close to your work",
+   "topic": "Colliders and flavor",
+   "keywords": [
+    "machine learning",
+    "muon colliders",
+    "LHC"
+   ],
+   "past_coauthors": [],
+   "reason": "cites 13 of the works that your paper “Lighting up the LHC with Dark Matter” cites, such as CMS 2021, ATLAS 2020 and CMS 2022; shares “discovery”, “lhc”, “dark matter” and “hadron collider” with your paper “Machine-Learning Analysis of Radiative Decays to Dark Matter at the LHC”",
+   "abstract": "The discovery of the Higgs boson at the CERN Large Hadron Collider (LHC) completed the particle content of the Standard Model (SM). Yet the nature of dark matter, the origin of neutrino masses and the matter-antimatter asymmetry of the Universe remain unexplained. This contribution reviews the experimental and theoretical motivations for physics beyond the SM, the collider phenomenology of representative models and the strategies employed in the search for new particles and interactions. We discuss the limits and anomalies from the LHC Run 2 searches, what they imply for these models, and the discovery potential of the High-Luminosity LHC and future hadron, electron-positron and muon colliders. Particular attention is paid to the inverse problem of identifying the underlying theory from experimental data. Since quite different theories can give rise to very similar signatures, a signal in a single channel is not sufficient to identify its origin. We present a strategy for decoding the underlying theory, in which the correlated predictions of competing models in different channels are confronted with collider data, precision measurements, astrophysics and cosmology. The strategy combines a common database of models and signatures with the recasting of experimental searches, global likelihoods and machine learning."
+  },
+  {
+   "id": "2612.50936",
+   "title": "Topological Freeze-in of Dark Matter",
+   "authors": [
+    "Bhaskar Das",
+    "Sagnik Mukherjee",
+    "James Unwin"
+   ],
+   "more_authors": 0,
+   "category": "hep-ph",
+   "date": "2026-12-31",
+   "listing": "new",
+   "score": 82,
+   "closeness": "close to your work",
+   "topic": "Dark matter models",
+   "keywords": [
+    "dark matter",
+    "gauge theory"
+   ],
+   "past_coauthors": [],
+   "reason": "cites 3 of the works that your paper “Filling the gap: hunting for vector bosons at the MUonE experiment with displaced decay signature” cites, such as NA48/2 2015, BaBar 2014 and Holdom 1985; shares “dark matter”, “portal” and “symmetry” with your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter”",
+   "abstract": "A confining dark sector can carry an exactly conserved topological `Skyrme' current which measures dark baryon number. Gauging the Skyrme current gives rise to the topological portal, and the dark sector can be connected to the Standard Model via kinetic mixing of the Z' with the hypercharge gauge boson, leading to a mass dimension seven portal operator of the form Z'∂χ∂χ∂χ. We highlight that such an operator construction is ideal for realizing a high-dimensional UV freeze-in scenario, which we call topological freeze-in. If the mass of the Z' mediator is sufficiently large compared to the highest temperature of the Standard Model thermal bath (m_(Z')gg T_(Max)) that the mediator can be integrated out, this presents a compelling example of a dimension nine freeze-in operator. Notably, if reheating is not instantaneous, then the dark matter abundance produced via such high-dimensional operators can be significantly enhanced compared to the instantaneous approximation. Another desirable feature of this topological portal is that the dark matter is automatically stabilised by the unbroken dark flavour symmetry without the need for ad hoc stabilizing symmetries. Topological freeze-in therefore provides a unified framework in which the portal, dark matter stability, and the interactions responsible for freeze-in all originate from the same underlying confining gauge theory."
+  },
+  {
+   "id": "2612.49377",
+   "title": "Charged-lepton flavour violation and high-scale consistency in the Zee model",
+   "authors": [
+    "Amine Alida",
+    "Mohamed Gouighri"
+   ],
+   "more_authors": 0,
+   "category": "hep-ph",
+   "date": "2026-12-30",
+   "listing": "new",
+   "score": 76,
+   "closeness": "related to your work",
+   "topic": "Colliders and flavor",
+   "keywords": [
+    "charged-lepton flavour violation",
+    "LFV",
+    "neutrino mass orderings"
+   ],
+   "past_coauthors": [],
+   "reason": "cites 8 of the works that your paper “The price of a large electron Yukawa modification” cites, such as de Blas et al. 2025, Kitano et al. 2002 and MEG II 2025; shares “flavor violation”, “lepton”, “yukawa” and “precision” with your paper “Lepton Precision Experiments as Probes of New Physics”",
+   "abstract": "We study charged-lepton flavour violation (LFV) and the high-scale behaviour of the scalar potential in the Zee model with a restricted lepton-Yukawa texture. In a scan based on NuFIT 7 oscillation data and sum m_ν≤0.12 eV we impose the flavour, electroweak-precision and collider constraints. For each viable parameter point we determine the scale up to which the scalar sector satisfies perturbativity, tree-level unitarity and boundedness from below under one-loop evolution. In both neutrino mass orderings we find points within the projected sensitivities of MEG II to μ→eγ and of Mu3e Phase II to μ→3e for which this scale reaches 10¹⁹ GeV, for all eighteen choices of matching prescription and inputs. Some of the normal-ordering points also satisfy sum m_ν<0.0642 eV. The scale is most sensitive to the matched value of the Higgs self-coupling λ₁. The LFV channels test different couplings. Large rates of μ→eγ occur for a small trilinear scalar coupling, since the neutrino masses then require large antisymmetric Yukawa couplings. At these points the dipole and non-dipole photon amplitudes of the charged scalars interfere destructively in μ-e conversion, and few of them are within reach of Mu2e. Conversion rates above the projected Mu2e limit come mainly from neutral-scalar loops with a large eτ Yukawa coupling, which also enhances τ→eγ. Around one benchmark point, a change of two quartic couplings at fixed scalar spectrum and Yukawa couplings moves the scale from 10^(6.2) to at least 10¹⁹ GeV and leaves all LFV rates unchanged at the order considered. The LFV rates alone therefore do not determine the scale up to which the scalar sector is consistent."
+  },
+  {
+   "id": "2612.50745",
+   "title": "Spinning in a Bowl: Decoupling the Axion Rotation from Its Charge",
+   "authors": [
+    "Fatemeh Elahi",
+    "Shiva Rostam Zadeh"
+   ],
+   "more_authors": 0,
+   "category": "hep-ph",
+   "date": "2026-12-31",
+   "listing": "new",
+   "score": 73,
    "closeness": "related to your work",
    "topic": "Axions and dark photons",
    "keywords": [
-    "radiative corrections",
-    "fine-tuning",
-    "pseudo-Nambu-Goldstone bosons"
-   ],
-   "past_coauthors": [],
-   "reason": "cites 5 of the works that your paper “Probing the Cosmic Axion Background via Axion-Photon Conversion in Filaments” cites, such as Langhoff et al. 2022, Peccei et al. 1977 and Wilczek 1977; shares “fine tuning”, “yukawa” and “higgs” with your paper “The price of a large electron Yukawa modification”",
-   "abstract": "Enlarged-color models can raise the axion mass through additional confining dynamics and alleviate the axion quality problem. In conventional realizations, however, a heavier axion requires greater Higgs fine-tuning because the hypercolor (HC) partners of heavy quarks inherit large Yukawa couplings. We propose a mechanism that weakens this correlation by mixing the HC partners with new vectorlike singlets. This mixing suppresses their Higgs couplings while leaving the HC axion potential largely unchanged. This mechanism can reduce Higgs fine-tuning by eight orders of magnitude relative to conventional enlarged-color models. Gauge symmetry aligns the QCD, HC, and small-instanton axion potentials at tree level and helps protect this alignment against radiative corrections. The estimated radiative correction to the strong CP angle lies well below the experimental bound. The accompanying pseudo-Nambu-Goldstone bosons can also evade collider bounds through large masses or suppressed couplings to Standard Model particles."
-  },
-  {
-   "id": "2612.49101",
-   "title": "More Natural Heavy Axion from Enlarged Color",
-   "authors": [
-    "Giacomo Cacciapaglia",
-    "Vigilante di Risi",
-    "Xu-Hui Jiang",
-    "Dan Lin",
-    "Teng Ma"
-   ],
-   "more_authors": 0,
-   "category": "hep-ph",
-   "date": "2026-12-30",
-   "listing": "new",
-   "score": 55,
-   "closeness": "related to your work",
-   "topic": "Axions and dark photons",
-   "keywords": [
-    "confinement",
-    "pseudo-Nambu-Goldstone bosons",
+    "dark matter",
+    "baryon asymmetry",
     "axion"
    ],
    "past_coauthors": [],
-   "reason": "cites 9 of the works that your paper “Probing the Cosmic Axion Background via Axion-Photon Conversion in Filaments” cites, such as Langhoff et al. 2022, Zhitnitsky 1980 and Dine et al. 1981; shares “yukawa”, “fine tuning” and “higgs” with your paper “The price of a large electron Yukawa modification”",
-   "abstract": "Enlarged-color models can raise the axion mass through additional confining dynamics and alleviate the axion quality problem. However, raising the confinement scale to enhance the axion mass also increases Higgs fine-tuning through the shared Yukawa couplings of quarks and their confining partners. We propose an enlarged-color framework with two axions in which fermion mixing suppresses the hypercolor (HC) Yukawa couplings while preserving the Standard Model (SM) quark Yukawas. Compared with traditional enlarged-color models, this suppression can reduce the associated Higgs tuning by up to eight orders of magnitude while preserving the confinement-induced axion mass. HC confinement and small instantons at high scales can make both axions much heavier than the QCD axion at the same decay constant. Gauge symmetries protect the tree-level alignment of the QCD, HC and small-instanton potentials, allowing the two axions to relax all strong CP angles to zero. A conservative power-counting estimate of radiative misalignment gives a residual strong CP angle well below the experimental bound. At large HC confinement scales, the accompanying pseudo-Nambu-Goldstone bosons also evade collider bounds through large masses or suppressed couplings to SM particles."
+   "reason": "cites 4 of the works that your paper “The price of a large electron Yukawa modification” cites, such as Kitano et al. 2002, MEG II 2025 and Barr et al. 1990; shares “dark matter”, “axion”, “decay” and “exclude” with your paper “Probing the Cosmic Axion Background via Axion-Photon Conversion in Filaments”",
+   "abstract": "A rotating QCD axion field can generate the baryon asymmetry through axiogenesis and the dark-matter abundance through kinetic misalignment. For an axion decay constant f_a 10⁹ GeV, however, a rotation at the vacuum radius that is fast enough to account for the baryon asymmetry carries too much charge and overproduces dark matter. We show that this tension can be resolved if a temporary positive curvature of the Peccei-Quinn (PQ) potential, which we call a bowl, keeps the field close to the origin until electroweak sphaleron freeze-out. The angular velocity can then be large even at the small charge yield required by the dark matter, without introducing a mechanism to dissipate the rotational energy. If the bowl is generated by right-handed neutrinos, their own zero-temperature loop corrections bound the saxion mass from above, and stellar cooling then excludes bowls made by only one or two of them. A few right-handed neutrinos of electroweak-scale mass are viable around f_a ≃10⁹ GeV, with signatures in dark radiation, axion searches and pion decays."
   },
   {
-   "id": "2612.47344",
-   "title": "Standard Model and Beyond with Strings Attached",
+   "id": "2612.49641",
+   "title": "Zombie Dark Matter as the Origin of the KM3-230213A UHE Neutrino Event: A Multi-Messenger Analysis with LHAASO Gamma-Ray Constraints",
    "authors": [
-    "Alon E. Faraggi"
+    "Guo-Li Liu",
+    "Fei Wang"
    ],
    "more_authors": 0,
    "category": "hep-ph",
-   "date": "2026-12-29",
+   "date": "2026-12-31",
    "listing": "new",
-   "score": 54,
+   "score": 66,
    "closeness": "related to your work",
-   "topic": "Strings and supergravity",
+   "topic": "Gamma rays and halos",
    "keywords": [
-    "FCC",
-    "dark energy",
-    "string theory"
+    "UHE neutrino",
+    "dark matter",
+    "LHAASO"
    ],
    "past_coauthors": [],
-   "reason": "cites 2 of the works that your paper “The price of a large electron Yukawa modification” cites, such as McCullough 2013 and Cepeda et al. 2019; shares “dark matter”, “sub” and “atomic” with your paper “The non-relativistic effective field theory of dark matter-electron interactions”",
-   "abstract": "The Standard Model agrees with all sub-atomic observational data to date, but leaves several unresolved problems. Among them the flavour problem, the strong CP problem, the hierarchy problem, dark matter and dark energy. To address them, one may construct models Beyond the Standard Model that utilise the framework of point particle quantum theories. String theory is an extension of point particle quantum theories that provides a self-consistent framework for the synthesis of the Standard Model with gravity. The consistency constraints imply the existence of the gauge and matter structures observed in the Standard Model and the existence of Beyond the Standard Model sectors that may address some of its shortcomings. The construction of string models that reproduce the core structure of the Standard Model and their Beyond the Standard Model signatures are discussed. It is argued that the highest priority of forthcoming particle physics experiments is the measurement of the triple Higgs coupling. A comparative analysis of the measurement of the triple Higgs coupling at a leptonic FCC@350GeV versus an hadronic FCC@50TeV is illustrated"
+   "reason": "shares “gamma ray”, “dark matter” and “galactic” with your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter”",
+   "abstract": "The KM3NeT/ARCA event KM3-230213A, with reconstructed energy E_nu 220 (+570/-110) PeV, is the most energetic astrophysical neutrino candidate observed. We investigate whether it can originate from decay of super-heavy dark matter (SHDM) in the Zombie dark matter framework, a thermal freezeout mechanism producing SHDM masses up to 10^9 GeV without violating unitarity. We compute the prompt gamma-ray flux from Galactic halo decays and compare it with per-bin diffuse gamma-ray measurements of LHAASO-Km2A, incorporating for the first time the energy-dependent geometric acceptance efficiency omega(delta) and D-factors for gNFW and Burkert profiles. For the preferred tau+ tau- channel at m_DM = 3 x 10^8 GeV, we derive a 95% CL lower bound tau_DM > (5.4 +/- 2.2) x 10^26 s, where the uncertainty reflects the 2 sigma variation in the D-factor. The lifetime for a single KM3-230213A event is tau_DM (1.5 +/- 0.6) x 10^29 s, more than two orders of magnitude above the gamma-ray bound. Thus the diffuse gamma-ray data do not constrain the Zombie tau+ tau- channel, and the viable parameter space is set entirely by the neutrino observation. Hadronic b b-bar channels are more severely constrained. Closing the remaining factor of 10^2 in sensitivity is what an indirect gamma-ray detection would require."
   },
   {
-   "id": "2612.47221",
-   "title": "Enhancement of Supermassive Black Hole Production from Dissipative Dark Matter",
+   "id": "2612.50329",
+   "title": "Looking for the unexpected in Higgs decays: a signal-agnostic machine-learning search for exotic Higgs decays at FCC-ee",
    "authors": [
-    "Niayesh Afshordi",
-    "David Dunsky",
-    "Akshay Ghalsasi",
-    "Lisa Randall"
+    "Rameswar Sahu"
    ],
    "more_authors": 0,
    "category": "hep-ph",
-   "date": "2026-12-29",
+   "date": "2026-12-31",
    "listing": "new",
-   "score": 50,
+   "score": 56,
    "closeness": "related to your work",
-   "topic": "Black holes and gravity",
+   "topic": "Colliders and flavor",
    "keywords": [
-    "supermassive black holes",
-    "accretion disk",
-    "dark matter"
+    "FCC-ee",
+    "Higgs decays",
+    "machine learning"
    ],
    "past_coauthors": [],
-   "reason": "shares “dark matter”, “explain” and “momentum” with your paper “The non-relativistic effective field theory of dark matter-electron interactions”",
-   "abstract": "Even if most dark matter is cold and collisionless, a subdominant component that can radiate away its energy would cool and collapse much as baryons do. In this work, we show how such a dissipative dark matter (DDM) component can explain the high-redshift supermassive black holes (SMBHs) observed by the James Webb Space Telescope, which are challenging to reconcile with standard astrophysical models. We chronicle the rich astrophysical phenomenology of black hole formation and growth in the presence of DDM. Following a realistic halo growth history, we compute how much DDM cools and settles into the galaxy as a function of redshift. We show how cold DDM in the galaxy can form gravitationally bound clumps that Jeans collapse to source heavy black hole seeds or partially remain as gravitationally unbound diffuse DDM gas that can lose angular momentum via gravitational torques and migrate towards the galactic center to feed a central black hole that was formed from conventional matter or from DDM. We show how the DDM accretion disk surrounding this central black hole can possess a significantly lower opacity than a SM accretion disk, leading to reduced radiation pressure and thus to super-Eddington accretion. We isolate a region of parameter space with \"neutral accretion\" not directly constrained by Eddington accretion and a region of parameter space in which direct collapse black holes form. Altogether we find a large region of DDM parameter space in which some or all of these effects enhance SMBH production to match high-redshift observations."
+   "reason": "cites 5 of the works that your paper “Filling the gap: hunting for vector bosons at the MUonE experiment with displaced decay signature” cites, such as Frixione et al. 2021, Curtin et al. 2013 and Patt et al. 2006; shares “price”, “electron”, “fcc” and “higgs” with your paper “The price of a large electron Yukawa modification”",
+   "abstract": "At a future electron-positron Higgs factory such as FCC-ee, Higgs bosons produced together with a Z boson that decays into electrons or muons can be identified from the recoil mass alone, whatever the Higgs boson decays into. These events form an unbiased sample of Higgs decays, in which new physics could appear as rare exotic decays. Studies so far have searched for one exotic final state at a time. We propose and study a search that does not assume what the signal looks like. A classifier is trained to distinguish the tagged Higgs decays from a simulated Standard Model reference, without signal labels, and its output is turned into a calibrated counting test. With the full FCC-ee luminosity at 240 GeV, and with the uncertainty of the parton shower included, the test finds sixteen benchmark decays of very different topologies with a significance of three standard deviations at branching ratios between 0.14% and 1.1%. Its sensitivity comes mainly from features that describe the structure of the Higgs decay, rather than from the kinematics of the event as a whole. The test is robust against the mismodelling allowed by existing data, provided that the charged-particle multiplicity of Higgs decays is modelled to about 3% and the track impact-parameter resolution is calibrated to a similar level. A classifier that knows the signal reaches branching ratios smaller by a median factor of 3.6, which measures the price of not knowing the signal."
   },
   {
-   "id": "2612.47209",
-   "title": "First-Order Phase Transitions in Large-N_c Yang-Mills from Holography",
+   "id": "2612.49194",
+   "title": "Gravitational production of Dark Radiation during Reheating",
    "authors": [
-    "Enrico Morgante",
-    "Nicklas Ramberg",
-    "Pedro Schwaller"
-   ],
-   "more_authors": 0,
-   "category": "hep-ph",
-   "date": "2026-12-29",
-   "listing": "new",
-   "score": 49,
-   "closeness": "not close to your work",
-   "topic": "Early universe",
-   "keywords": [
-    "phase transition",
-    "holography",
-    "thin-wall approximation"
-   ],
-   "past_coauthors": [],
-   "reason": "cites 6 of the works that your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter” cites, such as Kosowsky et al. 1991, Bodeker et al. 2017 and Schmitz 2020; shares “phase transition”, “early universe”, “gravitational wave” and “dark” with it too",
-   "abstract": "We discuss the first-order confinement phase transition in the early universe in a dark SU(N_c) theory, where calculating the critical bubbles demands non-perturbative methods. Employing improved holographic QCD, with its free parameters calibrated against up-to-date lattice data, we derive an effective action and propose a new ansatz for the full kinetic term. We compute the nucleation of critical bubbles and phase-transition parameters, which are subsequently used to predict the associated gravitational-wave spectrum. We discuss the role of the minimal temperature and the small amount of supercooling of the theory. As an independent consistency check, we compute the surface tension and find good agreement with lattice results when the full kinetic term is retained. Finally, we discuss the failure of the thin-wall approximation for the calculation of the bounce action in the absence of the complete kinetic term."
-  },
-  {
-   "id": "2612.49064",
-   "title": "Gravitational waves from phase transitions: what can simulations teach us?",
-   "authors": [
-    "Juan P. Garcés",
-    "Maya Hager",
-    "David J. Weir"
+    "Basabendu Barman",
+    "Kousik Loho",
+    "Óscar Zapata"
    ],
    "more_authors": 0,
    "category": "hep-ph",
    "date": "2026-12-30",
    "listing": "new",
-   "score": 48,
+   "score": 36,
    "closeness": "not close to your work",
    "topic": "Early universe",
    "keywords": [
-    "gravitational waves",
-    "phase transitions"
+    "reheating",
+    "graviton"
    ],
    "past_coauthors": [],
-   "reason": "cites 13 of the works that your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter” cites, such as Giblin et al. 2014, Weir 2017 and Hindmarsh et al. 2020; shares “gravitational wave” and “phase transition” with it too",
-   "abstract": "These lecture notes are based on a four-day lecture series (originally titled \"Primordial sources of gravitational waves: what can simulations teach us?\") given by David J. Weir at the 56th Heidelberg Physics Graduate Days and written by Juan P. Garcés and Maya Hager. We first discuss how to determine the dynamics of phase transitions using Monte Carlo simulations, and then how to describe the evolution of bubble walls and the associated gravitational wave production via \"real-time\" simulations. In addition, recent results on the production of gravitational waves sourced by first-order phase transitions are discussed, as well as specifics of the upcoming LISA experiment and the corresponding prospects for gravitational wave detection. Finally, hands-on worksheets are provided in which simulations are carried out for representative toy models."
-  }
- ],
- "past_coauthors": [
+   "reason": "cites 4 of the works that your paper “The non-relativistic effective field theory of dark matter-electron interactions” cites, such as Shtabovenko et al. 2023, Shtabovenko et al. 2020 and Shtabovenko et al. 2016; shares “dark”, “gravitational wave” and “scalar” with your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter”",
+   "abstract": "We study the perturbative production of dark radiation (DR) of different spins, via exchange of a massless graviton as well as through their explicit coupling to gravity during reheating after inflation. Assuming reheating occurs in a monomial inflaton potential, we derive bounds on the reheating temperature from current and future CMB measurements, considering purely gravitational production of both DR and the Standard Model radiation bath. We find that minimal gravitational reheating is strongly disfavoured by the overproduction of scalar and graviton DR and inflationary primordial gravitational waves, while non-minimal couplings can substantially relax these constraints."
+  },
   {
-   "id": "2612.47943",
-   "title": "Weakly Magical Unitarity Triangles",
+   "id": "2612.51115",
+   "title": "The Higgs mass on the edge: the metastability bound near mass thresholds",
    "authors": [
-    "Cem Murat Ayber",
-    "Marcela Carena",
-    "Seyda Ipek",
-    "Corbin Pacheco",
-    "Nausheen R. Shah",
-    "Carlos E. M. Wagner"
+    "Patrick J. Fitzpatrick",
+    "Thomas Steingasser"
    ],
    "more_authors": 0,
    "category": "hep-ph",
-   "date": "2026-12-28",
-   "past_coauthors": [
-    "Marcela Carena",
-    "Nausheen R. Shah",
-    "Carlos E. M. Wagner"
-   ],
+   "date": "2026-12-31",
+   "listing": "new",
    "score": 35,
+   "closeness": "not close to your work",
+   "topic": "Everything else",
    "keywords": [
-    "unitarity triangle",
-    "trimaximal mixing",
-    "Hyper-Kamiokande"
-   ]
+    "fermion"
+   ],
+   "past_coauthors": [],
+   "reason": "shares “higgs”, “dirac fermion” and “electroweak” with your paper “Gamma rays and gravitational waves from inelastic Higgs portal dark matter”",
+   "abstract": "The metastability of the electroweak vacuum imposes an upper bound on the Higgs mass. This bound plays a central role in several approaches to the hierarchy problem. We refine the derivation of this bound to account for field-independent contributions to the particle masses, which become particularly relevant for bounds close to the weak scale. In a simple extension of the Standard Model by a singlet Dirac fermion, we find that fermion threshold effects can lower the critical Higgs mass by more than an order of magnitude at one-loop order. In particular, we identify scenarios in which the bound lies below the mass of the fermion responsible for the instability. The precise magnitude of the strongest reductions is, however, particularly sensitive to higher-order corrections. We furthermore investigate the interplay of fermionic and bosonic mass thresholds, which can either strengthen or weaken the conventional metastability bound."
+  },
+  {
+   "id": "2612.50043",
+   "title": "Radial Instability in QCD Axion Quasibreathers",
+   "authors": [
+    "Luca Visinelli"
+   ],
+   "more_authors": 0,
+   "category": "hep-ph",
+   "date": "2026-12-31",
+   "listing": "new",
+   "score": 33,
+   "closeness": "not close to your work",
+   "topic": "Axions and dark photons",
+   "keywords": [
+    "axion",
+    "amplitude"
+   ],
+   "past_coauthors": [],
+   "reason": "cites 3 of the works that your paper “Probing the Cosmic Axion Background via Axion-Photon Conversion in Filaments” cites, such as Wilczek 1977, Weinberg 1977 and Peccei et al. 1977; shares “axion”, “lifetime” and “qcd” with it too",
+   "abstract": "The lifetime of localized axion configurations depends on both their radiative losses and their stability against perturbations. In three spatial dimensions, attractive self-interactions give rise to a radial instability in the small-amplitude limit. Here we investigate how this instability governs the nonlinear evolution of quasibreathers in the full chiral QCD axion potential. Using an outgoing Floquet analysis, we recover the growth rate and fundamental radial mode of the unstable nonrelativistic axion star branch in the weak binding limit. At central fundamental amplitude θ_(core)=2, the growth rate exceeds the cubic Schrödinger prediction by 28.6%. Reducing the initial perturbation amplitude from |δ|=10⁻³ to 3×10⁻⁴ delays half-core depletion by 37.36 m_a⁻¹ and 37.46 m_a⁻¹ for positive and negative perturbations, respectively, in agreement with the Floquet prediction of 37.39 m_a⁻¹. By projecting the quasibreather residual onto the adjoint Floquet mode, we also predict the shift in depletion time under controlled refinement of the background grid."
+  },
+  {
+   "id": "2612.49668",
+   "title": "Walecka meets Bethe-Weizsäcker: From infinity to nuclei and beyond",
+   "authors": [
+    "Luiz L. Lopes"
+   ],
+   "more_authors": 0,
+   "category": "nucl-th",
+   "date": "2026-12-31",
+   "listing": "cross",
+   "score": 29,
+   "closeness": "not close to your work",
+   "topic": "Neutron stars",
+   "keywords": [
+    "neutron star",
+    "QHD"
+   ],
+   "past_coauthors": [],
+   "reason": "shares “neutron star”, “nuclear”, “asymmetry” and “density” with your paper “Primordial Neutron Stars”",
+   "abstract": "Starting from Walecka-type models of quantum hadrodynamics (QHD) within the mean-field approximation for infinite homogeneous nuclear matter, I estimate all five coefficients of the Bethe-Weizsäcker mass formula without introducing additional free parameters. Remarkably, not a single differential equation needs to be solved numerically throughout the entire nuclear matter calculation, which reduces to algebraic equations and numerical quadratures. The only additional ansatz regarding the spatial structure of nuclear matter is the density profile n(z). Both the Heaviside and Woods-Saxon distributions are considered, with the diffuseness of the latter determined variationally. The introduction of a diffuse surface reduces the surface coefficient from 46-54 MeV to 19-21 MeV. For four QHD parametrizations, the predicted binding energies per nucleon of eleven benchmark nuclei exhibit mean absolute percentage deviations below 2% relative to the AME2020 data, after readjusting the scalar meson mass without altering any homogeneous matter properties. For the L3ωρ parametrization, the analysis is extended to 250 nuclei, yielding mean deviations of only 0.62% and 0.59% for the constant and mass-dependent asymmetry coefficients, respectively. I further construct a unified neutron star equation of state (EOS) in which the same QHD parametrization describes nuclear clusters, the free neutron gas, and homogeneous matter in β equilibrium. Comparison with CUTER v2 reveals remarkable agreement throughout the outer crust and relative differences of ≲0.5% in all analyzed macroscopic neutron star properties, despite the considerable simplicity of the proposed formalism."
   }
  ],
+ "past_coauthors": [],
  "citing": [],
  "citing_total": 104,
  "topics": [
   {
    "name": "Field theory and symmetry",
    "papers": 26,
-   "usual": 21.3
+   "usual": 20.2
   },
   {
    "name": "Black holes and gravity",
    "papers": 22,
-   "usual": 13.2
+   "usual": 12
   },
   {
    "name": "QCD and hadrons",
-   "papers": 22,
-   "usual": 29
-  },
-  {
-   "name": "Strings and supergravity",
-   "papers": 13,
-   "usual": 14.6
+   "papers": 18,
+   "usual": 25.9
   },
   {
    "name": "Holography and quantum information",
-   "papers": 8,
-   "usual": 11.2
+   "papers": 13,
+   "usual": 10.7
   },
   {
-   "name": "Early universe",
-   "papers": 7,
-   "usual": 6.9
-  },
-  {
-   "name": "Axions and dark photons",
-   "papers": 6,
-   "usual": 4
-  },
-  {
-   "name": "Colliders and flavor",
-   "papers": 6,
-   "usual": 10.6
+   "name": "Strings and supergravity",
+   "papers": 12,
+   "usual": 13.4
   },
   {
    "name": "Scattering amplitudes",
-   "papers": 6,
-   "usual": 7.1
+   "papers": 7,
+   "usual": 6.8
   },
   {
-   "name": "Neutron stars",
-   "papers": 5,
-   "usual": 1
+   "name": "Axions and dark photons",
+   "papers": 4,
+   "usual": 3.8
   },
   {
-   "name": "Gamma rays and halos",
+   "name": "Colliders and flavor",
+   "papers": 4,
+   "usual": 9.6
+  },
+  {
+   "name": "Early universe",
    "papers": 3,
-   "usual": 0.5
+   "usual": 6
   },
   {
    "name": "Neutrinos",
    "papers": 3,
-   "usual": 5.8
+   "usual": 5.1
   },
   {
    "name": "Dark matter models",
    "papers": 2,
-   "usual": 3.6
+   "usual": 3.4
   },
   {
-   "name": "Direct detection",
+   "name": "Gamma rays and halos",
    "papers": 1,
-   "usual": 2.2
+   "usual": 0.5
+  },
+  {
+   "name": "Neutron stars",
+   "papers": 1,
+   "usual": 0.8
   },
   {
    "name": "Everything else",
-   "papers": 13,
-   "usual": 12
+   "papers": 15,
+   "usual": 10.8
   }
  ]
 }
